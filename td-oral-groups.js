@@ -1,2 +1,2 @@
 /* MLF110 — passages du mini-oral des TD diffusés (copie étudiants générée). */
-window.MLF110_ORAL_GROUPS = {};
+window.MLF110_ORAL_GROUPS = {"td03":[{"ids":["23081","26201"],"theme":6},{"ids":["23010","23066"],"theme":2},{"ids":["23019","23003"],"theme":5},{"ids":["23013","23048"],"theme":3},{"ids":["26206","23006"],"theme":1},{"ids":["26208","23002"],"theme":6},{"ids":["23035","23084"],"theme":3},{"ids":["26207","23018","23028"],"theme":4}]};
