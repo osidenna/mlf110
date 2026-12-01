@@ -17,7 +17,7 @@
   { const r = F.rng(21); for (let i = 0; i < 40; i++) { const z = Array.from({length: 6}, () => F.normal(r)); z[2] = .7 * z[0] + .7 * z[2]; LX.push(z); LY.push(3 * z[0] - 2 * z[1] + F.normal(r)); } }
   const PATH_L = Array.from({length: 31}, (_, i) => +(i * .1).toFixed(1));
   const paths = {lasso: PATH_L.map(l => F.lasso(LX, LY, l).w), ridge: PATH_L.map(l => F.ridgeW(LX, LY, l))};
-  const COLS = ['#7b1e2e', '#2f62a3', '#b0804c', '#2f7d4f', '#6b6f7a', '#c24a26'];
+  const COLS = ['#0f766e', '#2f62a3', '#e07b39', '#2f7d4f', '#6b6f7a', '#c24a26'];
 
   const chapters = [
     {title: 'Les unités et la pénalité', minutes: 15, steps: [
@@ -30,7 +30,7 @@
           const out = ctx.readout(); let std = false, lam = 0;
           const draw = () => {
             const sCm = std ? slope(zc.z, lam) / zc.s : slope(cm, lam), sMm = std ? slope(zc.z, lam) / zc.s : slope(mm, lam) * 10;  // ramenées en kg par cm
-            f.layer('b').innerHTML = [[1, sCm, '#2f62a3'], [2, sMm, '#b0804c']].map(([x, v, c]) => `<rect x="${f.X(x - .3)}" y="${f.Y(0)}" width="${f.X(.6) - f.X(0)}" height="${f.Y(v) - f.Y(0)}" fill="${c}"/><text x="${f.X(x)}" y="${f.Y(v) + 16}" text-anchor="middle" font-size="13" font-weight="700">${fr(v, 2)}</text>`).join('');
+            f.layer('b').innerHTML = [[1, sCm, '#2f62a3'], [2, sMm, '#e07b39']].map(([x, v, c]) => `<rect x="${f.X(x - .3)}" y="${f.Y(0)}" width="${f.X(.6) - f.X(0)}" height="${f.Y(v) - f.Y(0)}" fill="${c}"/><text x="${f.X(x)}" y="${f.Y(v) + 16}" text-anchor="middle" font-size="13" font-weight="700">${fr(v, 2)}</text>`).join('');
             out([['λ', fr(lam, 1)], ['Variables', std ? 'standardisées' : 'brutes']]);
           };
           ctx.slider({label: 'λ', values: Array.from({length: 21}, (_, i) => i * .5), value: 0, format: v => fr(v, 1), onInput: v => { lam = v; draw(); }});
@@ -54,7 +54,7 @@
           const out = ctx.readout(), goal = ctx.goal('Trouvez le λ qui minimise l’erreur sur les nouveaux points');
           ctx.slider({label: 'log₁₀ λ', values: LAMS.map((_, i) => i), value: 0, format: i => fr(Math.log10(LAMS[i]), 2), onInput: i => {
             f.layer('fit').innerHTML = `<path class="curve" d="${K.path(f, grid.map(x => [x, Math.max(-3, Math.min(3, ridgeFits[i].predict(x)))]))}"/>`;
-            g.layer('now').innerHTML = `<line x1="${g.X(Math.log10(LAMS[i]))}" x2="${g.X(Math.log10(LAMS[i]))}" y1="${g.Y(0)}" y2="${g.Y(.4)}" stroke="#7b1e2e" stroke-dasharray="3 3"/>`;
+            g.layer('now').innerHTML = `<line x1="${g.X(Math.log10(LAMS[i]))}" x2="${g.X(Math.log10(LAMS[i]))}" y1="${g.Y(0)}" y2="${g.Y(.4)}" stroke="#0f766e" stroke-dasharray="3 3"/>`;
             out([['λ', lamTxt(LAMS[i])], ['Apprentissage', fr(eT[i], 3)], ['Nouveaux points', fr(eV[i], 3)]]);
             if (i === iBest) goal.met(`λ = ${lamTxt(LAMS[i])} : ${fr(eV[i], 3)} sur les nouveaux points. λ petit : le degré 9 sur-apprend ; λ grand : la courbe s’aplatit. λ joue le rôle du degré, en continu.`);
           }});
@@ -69,7 +69,7 @@
             const P = paths[kind];
             f.layer('c').innerHTML = `<line class="ax" x1="${f.X(0)}" x2="${f.X(3)}" y1="${f.Y(0)}" y2="${f.Y(0)}"/>` + COLS.map((c, j) => `<path fill="none" stroke="${c}" stroke-width="2.4" d="${K.path(f, PATH_L.map((l, i) => [l, P[i][j]]))}"/><text x="${f.X(0) + 4}" y="${f.Y(P[0][j]) - 4}" font-size="12" font-weight="700" fill="${c}">x${j + 1}</text>`).join('');
             const w = P[idx], nz = w.filter(v => Math.abs(v) > 1e-9).length;
-            f.layer('now').innerHTML = `<line x1="${f.X(PATH_L[idx])}" x2="${f.X(PATH_L[idx])}" y1="${f.Y(3)}" y2="${f.Y(-2.5)}" stroke="#7b1e2e" stroke-dasharray="3 3"/>` + w.map((v, j) => `<circle cx="${f.X(PATH_L[idx])}" cy="${f.Y(v)}" r="4.5" fill="${COLS[j]}"/>`).join('');
+            f.layer('now').innerHTML = `<line x1="${f.X(PATH_L[idx])}" x2="${f.X(PATH_L[idx])}" y1="${f.Y(3)}" y2="${f.Y(-2.5)}" stroke="#0f766e" stroke-dasharray="3 3"/>` + w.map((v, j) => `<circle cx="${f.X(PATH_L[idx])}" cy="${f.Y(v)}" r="4.5" fill="${COLS[j]}"/>`).join('');
             out([['Méthode', kind === 'lasso' ? 'Lasso (L1)' : 'Ridge (L2)'], ['λ', fr(PATH_L[idx], 1)], ['Coefficients non nuls', `${nz} / 6`]]);
             if (kind === 'lasso' && nz === 2) goal.met('Lasso met des coefficients <mark>exactement à zéro</mark> : il sélectionne x₁ et x₂. Ridge les rétrécit tous sans jamais les annuler.');
           };
@@ -87,7 +87,7 @@
           const out = ctx.readout(); let shown = null;
           const show = which => {
             const P = which === 'grid' ? gridPts : randPts, best = Math.max(...P.map(([a, b]) => sc(a, b)));
-            f.layer('p').innerHTML = P.map(([a, b]) => `<circle cx="${f.X(a)}" cy="${f.Y(b)}" r="7" fill="${sc(a, b) === best ? '#7b1e2e' : '#fff'}" stroke="#7b1e2e" stroke-width="2"/>`).join('');
+            f.layer('p').innerHTML = P.map(([a, b]) => `<circle cx="${f.X(a)}" cy="${f.Y(b)}" r="7" fill="${sc(a, b) === best ? '#0f766e' : '#fff'}" stroke="#0f766e" stroke-width="2"/>`).join('');
             out([['Stratégie', which === 'grid' ? 'grille 3 × 3' : '9 tirages'], ['Valeurs distinctes de l’hyperparamètre 1', new Set(P.map(p => p[0].toFixed(3))).size], ['Meilleur score trouvé', fr(best, 3)]]);
           };
           const heat = () => { let h = ''; for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) { const a = (i + .5) / 40, b = (j + .5) / 40, v = (sc(a, b) - .55) / .4; h += `<rect x="${f.X(i / 40)}" y="${f.Y((j + 1) / 40)}" width="${300 / 40 + .5}" height="${300 / 40 + .5}" fill="rgba(47,98,163,${Math.max(0, v).toFixed(2)})"/>`; } f.layer('heat').innerHTML = h; };
@@ -112,7 +112,7 @@
         }},
       {title: 'Le meilleur de 50', prompt: 'On essaie 50 valeurs de λ et on garde la meilleure moyenne de validation croisée. Ce meilleur score est-il une estimation honnête ?',
         render(ctx) {
-          ctx.visual.innerHTML = `<div style="display:flex;align-items:flex-end;gap:2px;height:120px;padding:14px">${Array.from({length: 50}, (_, i) => { const r = F.rng(300 + i)(); const h = 40 + 50 * r; return `<div style="flex:1;height:${h}%;background:${h === Math.max(...Array.from({length: 50}, (_, j) => 40 + 50 * F.rng(300 + j)())) ? '#7b1e2e' : '#d9b9bf'};border-radius:2px"></div>`; }).join('')}</div>`;
+          ctx.visual.innerHTML = `<div style="display:flex;align-items:flex-end;gap:2px;height:120px;padding:14px">${Array.from({length: 50}, (_, i) => { const r = F.rng(300 + i)(); const h = 40 + 50 * r; return `<div style="flex:1;height:${h}%;background:${h === Math.max(...Array.from({length: 50}, (_, j) => 40 + 50 * F.rng(300 + j)())) ? '#0f766e' : '#b6ddd7'};border-radius:2px"></div>`; }).join('')}</div>`;
           ctx.choices([
             {text: 'Oui, la validation croisée corrige tout', why: 'Elle estime bien chaque candidat, mais choisir le maximum ajoute un biais de sélection.'},
             {text: 'Un peu optimiste : on l’a choisi parce qu’il était haut', right: true, why: 'Le maximum de 50 scores bruités profite de la chance. Le test réservé (ou une validation imbriquée) donne l’estimation honnête.'},
@@ -125,7 +125,7 @@
         render(ctx) {
           const a = [.80, .72, .85, .78, .75], b = [.82, .74, .86, .80, .77];
           const f = K.frame(ctx, {x: [0, 1], y: [.7, .88], w: 300, h: 240, ml: 60, xticks: 1, yticks: .05, xfmt: v => (v ? 'B' : 'A'), yfmt: v => fr(v, 2), yl: 'score par pli', label: 'Scores appariés', layers: ['l']});
-          f.layer('l').innerHTML = a.map((v, i) => `<line x1="${f.X(0)}" y1="${f.Y(v)}" x2="${f.X(1)}" y2="${f.Y(b[i])}" stroke="#7b1e2e" stroke-width="2"/><circle cx="${f.X(0)}" cy="${f.Y(v)}" r="5" fill="#2f62a3"/><circle cx="${f.X(1)}" cy="${f.Y(b[i])}" r="5" fill="#b0804c"/>`).join('');
+          f.layer('l').innerHTML = a.map((v, i) => `<line x1="${f.X(0)}" y1="${f.Y(v)}" x2="${f.X(1)}" y2="${f.Y(b[i])}" stroke="#0f766e" stroke-width="2"/><circle cx="${f.X(0)}" cy="${f.Y(v)}" r="5" fill="#2f62a3"/><circle cx="${f.X(1)}" cy="${f.Y(b[i])}" r="5" fill="#e07b39"/>`).join('');
           const sd = x => Math.sqrt(F.mean(x.map(v => (v - F.mean(x)) ** 2)));
           ctx.readout()([['A', `${fr(F.mean(a), 3)} ± ${fr(sd(a), 3)}`], ['B', `${fr(F.mean(b), 3)} ± ${fr(sd(b), 3)}`], ['B − A par pli', b.map((v, i) => fr(v - a[i], 2)).join(' ; ')]]);
           ctx.choices([

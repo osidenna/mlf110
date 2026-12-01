@@ -43,7 +43,7 @@
           const out = ctx.readout(), goal = ctx.goal('Minimisez l’erreur sur les nouveaux points');
           ctx.slider({label: 'degré', values: DEG, value: 1, onInput: d => {
             f.layer('fit').innerHTML = curve(f, fits[d]);
-            g.layer('now').innerHTML = `<line x1="${g.X(d)}" x2="${g.X(d)}" y1="${g.Y(0)}" y2="${g.Y(1)}" stroke="#7b1e2e" stroke-dasharray="3 3"/>`;
+            g.layer('now').innerHTML = `<line x1="${g.X(d)}" x2="${g.X(d)}" y1="${g.Y(0)}" y2="${g.Y(1)}" stroke="#0f766e" stroke-dasharray="3 3"/>`;
             out([['Degré', d], ['Apprentissage', fr(errT[d], 3)], ['Nouveaux points', fr(errV[d], 3)]]);
             if (d === bestV) goal.met(`Degré ${d} : ${fr(errV[d], 3)} sur les nouveaux points, le minimum. Au-delà, l’erreur d’apprentissage baisse encore mais l’autre remonte : <mark>sur-apprentissage</mark>.`);
           }});
@@ -52,7 +52,7 @@
         render(ctx) {
           const f = curvePlot(ctx); let deg = 1, n = 0;
           f.layer('truth').innerHTML = `<path fill="none" stroke="#6b6f7a" stroke-width="2" stroke-dasharray="6 5" d="${K.path(f, grid.map(x => [x, F.mStar(x)]))}"/>`;
-          const redraw = () => { let h = ''; for (let s = 0; s < n; s++) { const S = F.sample(100 + s, 20); h += curve(f, F.polyFit(S.map(p => p.x), S.map(p => p.y), deg), '', 'fill="none" stroke="#7b1e2e" stroke-width="1.4" opacity=".45"'); } f.layer('many').innerHTML = h; };
+          const redraw = () => { let h = ''; for (let s = 0; s < n; s++) { const S = F.sample(100 + s, 20); h += curve(f, F.polyFit(S.map(p => p.x), S.map(p => p.y), deg), '', 'fill="none" stroke="#0f766e" stroke-width="1.4" opacity=".45"'); } f.layer('many').innerHTML = h; };
           const add = L.el('button', 'lab-btn', '+ 5 tirages'); add.type = 'button';
           add.addEventListener('click', () => { n = Math.min(30, n + 5); redraw(); });
           ctx.seg([[1, 'degré 1'], [3, 'degré 3'], [9, 'degré 9']], {value: 1, onChange: d => { deg = +d; redraw(); }});
@@ -89,7 +89,7 @@
           const out = ctx.readout(), goal = ctx.goal('Révélez la vérité après quelques essais');
           let tries = 0, best = 0, bestSeed = null, hist = [];
           const f = K.frame(ctx, {x: [0, 21], y: [0, 1], w: 480, h: 200, xticks: 5, yticks: .25, xfmt: v => (v ? v : ''), yfmt: v => fr(100 * v, 0) + ' %', xl: 'essai', yl: 'réussite au test', label: 'Scores des essais', layers: ['b']});
-          const draw = () => { f.layer('b').innerHTML = `<line class="diag" x1="${f.X(0)}" x2="${f.X(21)}" y1="${f.Y(.5)}" y2="${f.Y(.5)}"/>` + hist.map((a, i) => `<rect x="${f.X(i + .6)}" y="${f.Y(a)}" width="${f.X(.8) - f.X(0)}" height="${f.Y(0) - f.Y(a)}" fill="${a === best ? '#7b1e2e' : '#d9b9bf'}"/>`).join(''); };
+          const draw = () => { f.layer('b').innerHTML = `<line class="diag" x1="${f.X(0)}" x2="${f.X(21)}" y1="${f.Y(.5)}" y2="${f.Y(.5)}"/>` + hist.map((a, i) => `<rect x="${f.X(i + .6)}" y="${f.Y(a)}" width="${f.X(.8) - f.X(0)}" height="${f.Y(0) - f.Y(a)}" fill="${a === best ? '#0f766e' : '#b6ddd7'}"/>`).join(''); };
           const tryBtn = L.el('button', 'lab-btn', 'Essayer un modèle'), reveal = L.el('button', 'lab-btn ghost', 'Révéler sur 400 nouveaux cas');
           tryBtn.type = reveal.type = 'button'; reveal.disabled = true;
           const predict = (seed, n) => { const q = F.rng(seed); return Array.from({length: n}, () => (q() < .5 ? 1 : 0)); };
@@ -111,7 +111,7 @@
     {title: 'Validation croisée', minutes: 25, steps: [
       {title: 'Cinq blocs, cinq essais', prompt: 'Touchez chaque bloc : le modèle apprend sur les 4 autres et se mesure sur celui-ci.',
         render(ctx) {
-          const fold = F.folds(T.length, 5), colors = ['#7b1e2e', '#2f62a3', '#b0804c', '#2f7d4f', '#6b6f7a'];
+          const fold = F.folds(T.length, 5), colors = ['#0f766e', '#2f62a3', '#e07b39', '#2f7d4f', '#6b6f7a'];
           const f = curvePlot(ctx); let deg = 3; const seen = new Map();
           const out = ctx.readout(), goal = ctx.goal('Visitez les 5 blocs');
           const run = k => {
@@ -132,7 +132,7 @@
         details: String.raw`\[\widehat{\mathcal R}_{\mathrm{CV}}=\frac1K\sum_{k=1}^K \frac{1}{|B_k|}\sum_{i\in B_k}\ell\big(y_i,\hat f^{(-k)}(x_i)\big)\]<p>Avec K = n, chaque bloc contient un seul point : c’est le <em>leave-one-out</em>.</p>`},
       {title: 'Combien d’ajustements ?', prompt: 'On compare <b>4 degrés</b> par validation croisée à <b>5 blocs</b>, puis on réapprend le gagnant sur tout l’apprentissage. Combien d’ajustements ?',
         render(ctx) {
-          ctx.visual.innerHTML = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:14px;max-width:420px;margin:0 auto">${Array.from({length: 20}, (_, i) => `<div style="height:26px;border-radius:6px;background:${['#f5e6e8', '#e5eef9', '#f6ecdc', '#eef7f1'][Math.floor(i / 5)]};border:1px solid #e9e3d8"></div>`).join('')}</div>`;
+          ctx.visual.innerHTML = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:14px;max-width:420px;margin:0 auto">${Array.from({length: 20}, (_, i) => `<div style="height:26px;border-radius:6px;background:${['#e3f3f0', '#e5eef9', '#fdeee2', '#eef7f1'][Math.floor(i / 5)]};border:1px solid #e5e7eb"></div>`).join('')}</div>`;
           ctx.choices([
             {text: '20', why: 'Presque : n’oubliez pas le réapprentissage final du gagnant.'},
             {text: '21', right: true, why: '4 degrés × 5 blocs = 20 ajustements pour choisir, + 1 pour réapprendre le degré retenu sur toutes les données d’apprentissage.'},
@@ -153,7 +153,7 @@
         }},
       {title: 'Même patient, deux fois', prompt: '12 radios de 4 patients (une couleur par patient). Quel découpage évite la fuite ?',
         render(ctx) {
-          const cols = ['#7b1e2e', '#2f62a3', '#b0804c', '#2f7d4f'];
+          const cols = ['#0f766e', '#2f62a3', '#e07b39', '#2f7d4f'];
           ctx.visual.innerHTML = `<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:14px;max-width:460px;margin:0 auto">${Array.from({length: 12}, (_, i) => `<div style="aspect-ratio:1;border-radius:10px;border:3px solid ${cols[i % 4]};display:grid;place-items:center;font-size:22px">🩻</div>`).join('')}</div>`;
           ctx.choices([
             {text: 'Au hasard, radio par radio', why: 'Un même patient serait des deux côtés : le test récompense la mémoire du patient.'},
@@ -163,7 +163,7 @@
         }},
       {title: 'Ne pas lire l’avenir', prompt: 'On prévoit des ventes mensuelles. Quel découpage est valide ?',
         render(ctx) {
-          const row = (cls, label) => `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><b style="width:18px">${label}</b><div style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px;flex:1">${cls.map(c => `<div style="height:22px;border-radius:4px;background:${c ? '#2f62a3' : '#d9b9bf'}"></div>`).join('')}</div></div>`;
+          const row = (cls, label) => `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><b style="width:18px">${label}</b><div style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px;flex:1">${cls.map(c => `<div style="height:22px;border-radius:4px;background:${c ? '#2f62a3' : '#b6ddd7'}"></div>`).join('')}</div></div>`;
           ctx.visual.innerHTML = `<div style="padding:12px">${row([1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], 'A')}${row([1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1], 'B')}${row([0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1], 'C')}<p class="tick" style="margin:6px 0 0">bleu : apprentissage · rose : test · janvier → décembre</p></div>`;
           ctx.choices([
             {text: 'B : mois tirés au hasard', why: 'Le modèle verrait décembre pour prédire novembre : impossible en production.'},
@@ -187,7 +187,7 @@
           f.layer('c').innerHTML = `<path fill="none" stroke="#1d2433" stroke-width="2.4" d="${K.path(f, CS.map(c => [c, Math.min(40, risk(c))]))}"/>`;
           const out = ctx.readout(), goal = ctx.goal('Minimisez le risque empirique');
           ctx.slider({label: 'c', values: CS, value: 10, onInput: c => {
-            f.layer('now').innerHTML = `<circle cx="${f.X(c)}" cy="${f.Y(Math.min(40, risk(c)))}" r="7" fill="#7b1e2e"/>`;
+            f.layer('now').innerHTML = `<circle cx="${f.X(c)}" cy="${f.Y(Math.min(40, risk(c)))}" r="7" fill="#0f766e"/>`;
             out([['Constante c', fr(c, 1) + ' kg'], ['Risque empirique', fr(risk(c), 2)]]);
             if (c === best) goal.met(String.raw`c ≈ ${fr(F.mean(W), 2)} kg : c’est la <mark>moyenne</mark> des poids. Si l’on connaît l’entrée x, la meilleure prévision devient la moyenne conditionnelle : \(m^*(x)=\mathbb E[Y\mid X=x]\).`);
           }});
@@ -204,8 +204,8 @@
           const target = (name, cx, cy, spread) => {
             const pts = [[.2, .5], [-.6, .3], [.7, -.4], [-.3, -.7], [.5, .8], [-.8, -.2], [.1, -.3], [.9, .2]];
             return `<figure style="margin:0;text-align:center"><svg viewBox="0 0 200 200" width="210" role="img" aria-label="${name}">` +
-              [90, 60, 30].map((r, i) => `<circle cx="100" cy="100" r="${r}" fill="${['#fff', '#f5e6e8', '#fff'][i]}" stroke="#d1d5db"/>`).join('') + '<circle cx="100" cy="100" r="4" fill="#1d2433"/>' +
-              pts.map(([a, b]) => `<circle cx="${100 + cx + a * spread}" cy="${100 + cy + b * spread}" r="5" fill="#7b1e2e"/>`).join('') + `</svg><figcaption>${name}</figcaption></figure>`;
+              [90, 60, 30].map((r, i) => `<circle cx="100" cy="100" r="${r}" fill="${['#fff', '#e3f3f0', '#fff'][i]}" stroke="#d1d5db"/>`).join('') + '<circle cx="100" cy="100" r="4" fill="#1d2433"/>' +
+              pts.map(([a, b]) => `<circle cx="${100 + cx + a * spread}" cy="${100 + cy + b * spread}" r="5" fill="#0f766e"/>`).join('') + `</svg><figcaption>${name}</figcaption></figure>`;
           };
           ctx.visual.innerHTML = `<div style="display:flex;gap:24px;justify-content:center;flex-wrap:wrap">${target('<b>Biais élevé</b>, variance faible', 42, -32, 13)}${target('Biais faible, <b>variance élevée</b>', 0, 0, 66)}</div>`;
         }},
@@ -225,9 +225,9 @@
           const bar = (name, v, col) => `<div><div style="display:flex;justify-content:space-between"><span>${name}</span><b>${fr(v, 3)}</b></div><div style="height:12px;border-radius:6px;background:${col};width:${Math.max(1, v / scale * 100)}%"></div></div>`;
           const goal = ctx.goal('Minimisez l’erreur attendue en x = 0,05');
           ctx.slider({label: 'degré', values: DS, value: 1, onInput: d => {
-            f.layer('many').innerHTML = R[d].ms.map(m => curve(f, m, '', 'fill="none" stroke="#7b1e2e" stroke-width="1" opacity=".3"')).join('');
-            f.layer('fit').innerHTML = `<path fill="none" stroke="#7b1e2e" stroke-width="3.2" d="${K.path(f, grid.map(x => [x, Math.max(-3, Math.min(3, F.mean(R[d].ms.map(m => m.predict(x)))))]))}"/>`;
-            bars.innerHTML = bar('Biais²', R[d].bias2, '#2f62a3') + bar('Variance', R[d].variance, '#b0804c') + bar('Bruit', noise, '#6b6f7a') + bar('Erreur totale', total(d), '#1d2433');
+            f.layer('many').innerHTML = R[d].ms.map(m => curve(f, m, '', 'fill="none" stroke="#0f766e" stroke-width="1" opacity=".3"')).join('');
+            f.layer('fit').innerHTML = `<path fill="none" stroke="#0f766e" stroke-width="3.2" d="${K.path(f, grid.map(x => [x, Math.max(-3, Math.min(3, F.mean(R[d].ms.map(m => m.predict(x)))))]))}"/>`;
+            bars.innerHTML = bar('Biais²', R[d].bias2, '#2f62a3') + bar('Variance', R[d].variance, '#e07b39') + bar('Bruit', noise, '#6b6f7a') + bar('Erreur totale', total(d), '#1d2433');
             if (d === best) goal.met(`Degré ${d} : erreur ${fr(total(d), 3)}. Trop simple, le biais domine ; trop souple, la variance domine. Le bruit (0,09) ne bouge jamais.`);
           }});
         }},

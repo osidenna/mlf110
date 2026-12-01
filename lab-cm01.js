@@ -10,7 +10,7 @@
   const byId = id => A.animals.find(a => a.id === id);
   const mean = xs => xs.reduce((s, v) => s + v, 0) / xs.length;
   const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
-  const W = 760, H = 430, BAD = '#c24a26', ACT = '#7b1e2e', MUTED = '#6b6f7a', INK = '#1d2433';
+  const W = 760, H = 430, BAD = '#c24a26', ACT = '#0f766e', MUTED = '#6b6f7a', INK = '#1d2433';
 
   // Petit exemple (5 animaux d'apprentissage) et modèles.
   const EX = [22, 35, 16, 29, 0].map(byId);
@@ -69,7 +69,7 @@
   }).join('');
   // Étiquettes placées à la main pour ne pas se chevaucher : [dx, dy] du coin haut gauche.
   const TAGPOS = {22: [-160, -30], 35: [-160, -14], 29: [-160, 0], 16: [20, -62], 0: [-70, 26]};
-  const tag = (X, Y, a, txt) => `<g transform="translate(${X(a.x2) + (TAGPOS[a.id] || [-70, -58])[0]},${Y(a.x1) + (TAGPOS[a.id] || [-70, -58])[1]})"><rect width="140" height="28" rx="8" fill="#fff" stroke="#e9e3d8"/><text x="70" y="19" text-anchor="middle" font-size="13" fill="${INK}">${txt}</text></g>`;
+  const tag = (X, Y, a, txt) => `<g transform="translate(${X(a.x2) + (TAGPOS[a.id] || [-70, -58])[0]},${Y(a.x1) + (TAGPOS[a.id] || [-70, -58])[1]})"><rect width="140" height="28" rx="8" fill="#fff" stroke="#e5e7eb"/><text x="70" y="19" text-anchor="middle" font-size="13" fill="${INK}">${txt}</text></g>`;
   // Carte de formules : du HTML (rendu KaTeX) dans le plateau SVG, pour écrire les équations en LaTeX.
   const card = (x, y, lines, col = INK, w = 250, h = 0) => `<foreignObject x="${x}" y="${y}" width="${w}" height="${h || lines.length * 32 + 22 + (lines.some(l => l.startsWith('\\[')) ? 110 : 0)}"><div xmlns="http://www.w3.org/1999/xhtml" class="lab-fcard" style="--c:${col}">${lines.map((l, i) => `<div${i ? '' : ' class="h"'}>${l}</div>`).join('')}</div></foreignObject>`;
   const LBL = (X, Y) => EX.map(a => tag(X, Y, a, `${fr(a.x2, 1)} cm · ${fr(a.x1, 1)} kg`)).join('');
@@ -244,7 +244,7 @@
           let svg = '';
           sets.forEach(([lab, P], k) => {
             const ox = 30 + k * (pw + 25), X = x => ox + 10 + x * (pw - 20), Y = y => top + ph - 10 - y * (ph - 30), [w, b] = fit(P);
-            svg += `<rect x="${ox}" y="${top}" width="${pw}" height="${ph}" rx="12" fill="#fff" stroke="#e9e3d8"/><text x="${ox + 14}" y="${top + 26}" font-size="18" font-weight="700" fill="${INK}">${lab}</text>` +
+            svg += `<rect x="${ox}" y="${top}" width="${pw}" height="${ph}" rx="12" fill="#fff" stroke="#e5e7eb"/><text x="${ox + 14}" y="${top + 26}" font-size="18" font-weight="700" fill="${INK}">${lab}</text>` +
               P.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="#2f62a3" opacity=".8"/>`).join('') +
               `<line x1="${X(0)}" y1="${Y(b)}" x2="${X(1)}" y2="${Y(w + b)}" stroke="${ACT}" stroke-width="3"/>`;
           });

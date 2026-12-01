@@ -35,7 +35,7 @@
       clear(...names) { (names.length ? names : Object.keys(layers)).forEach(n => { if (layers[n]) layers[n].style.opacity = 0; }); },
       axes(name, o) {
         const [x0, y0, x1, y1] = o.box, X = v => x0 + (v - o.x[0]) / (o.x[1] - o.x[0]) * (x1 - x0), Y = v => y1 - (v - o.y[0]) / (o.y[1] - o.y[0]) * (y1 - y0);
-        let s = `<path d="M${x0} ${y0}V${y1}H${x1}" fill="none" stroke="#c9c1b3"/>`;
+        let s = `<path d="M${x0} ${y0}V${y1}H${x1}" fill="none" stroke="#cbd5e1"/>`;
         (o.xt || []).forEach(v => (s += `<text x="${X(v)}" y="${y1 + 18}" text-anchor="middle" font-size="12" fill="#6b6f7a">${String(v).replace('.', ',')}</text>`));
         (o.yt || []).forEach(v => (s += `<text x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#6b6f7a">${String(v).replace('.', ',')}</text>`));
         if (o.xl) s += `<text x="${(x0 + x1) / 2}" y="${y1 + 38}" text-anchor="middle" font-size="13" fill="#6b6f7a">${o.xl}</text>`;

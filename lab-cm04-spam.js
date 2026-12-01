@@ -4,16 +4,16 @@
 (function () {
   'use strict';
   const L = window.Lab, K = window.LabKit, fr = L.fr;
-  const RED = '#7b1e2e', BLUE = '#2f62a3', GREY = '#6b6f7a', INK = '#1d2433';
+  const RED = '#0f766e', BLUE = '#2f62a3', GREY = '#6b6f7a', INK = '#1d2433';
   const sig = z => 1 / (1 + Math.exp(-z));
   const X = [0, 1, 1, 2, 3, 4, 5, 6], Y = [0, 0, 0, 1, 0, 1, 1, 1];
   const B = -2.411, W = 0.908;                       // LogisticRegression() (C = 1)
   const XV = [0, 1, 2, 2, 3, 3, 4, 5, 6, 7], YV = [0, 0, 0, 1, 0, 1, 0, 1, 1, 1];
   const PV = XV.map(x => sig(B + W * x));
   const loss = (b, w) => -X.reduce((s, x, i) => s + Math.log(Y[i] ? sig(b + w * x) : 1 - sig(b + w * x)), 0) / X.length;
-  const card = (html, bg = '#fffdf9') => `<div style="border:1.5px solid #d8cfc0;border-radius:12px;padding:10px 14px;background:${bg}">${html}</div>`;
+  const card = (html, bg = '#ffffff') => `<div style="border:1.5px solid #d1d5db;border-radius:12px;padding:10px 14px;background:${bg}">${html}</div>`;
   const msg = (y, label) => `<span style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:46px;margin:3px;border-radius:9px;font-weight:700;color:#fff;background:${y ? RED : BLUE}">${y ? 'spam' : 'ok'}${label != null ? `<small style="font-weight:400">${label}</small>` : ''}</span>`;
-  const table = (head, rows) => `<table class="lab-data" style="margin:0 auto;border-collapse:collapse;font-size:15px"><thead><tr>${head.map(h => `<th style="padding:4px 10px;border-bottom:2px solid ${INK}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td style="padding:4px 10px;text-align:center;border-bottom:1px solid #e9e3d8">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const table = (head, rows) => `<table class="lab-data" style="margin:0 auto;border-collapse:collapse;font-size:15px"><thead><tr>${head.map(h => `<th style="padding:4px 10px;border-bottom:2px solid ${INK}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td style="padding:4px 10px;text-align:center;border-bottom:1px solid #e5e7eb">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   // Boîte de réception commune aux rappels de probabilité : [spam ?, nombre de liens]. 8 spams sur 20 ; 5 messages à 3 liens, dont 3 spams.
   const INBOX = [[0, 0], [0, 1], [1, 3], [0, 0], [1, 5], [0, 3], [0, 2], [1, 3], [0, 1], [1, 6], [0, 0], [1, 3], [0, 2], [1, 4], [0, 3], [0, 1], [1, 5], [0, 0], [1, 2], [0, 1]];
   const inbox = keep => `<div style="display:grid;grid-template-columns:repeat(10,minmax(0,64px));gap:6px;justify-content:center">${INBOX.map(([y, k], i) => {
@@ -40,7 +40,7 @@
     <p style="margin:0 0 12px;font-size:17px">Même chaîne qu’aux CM 1 à 3 : <b>données → modèle → erreur → entraînement → validation</b>. Une seule chose change : ce qu’on prédit n’est plus un nombre, c’est un <b>oui ou non</b>.</p>
     <div style="display:grid;grid-template-columns:minmax(110px,.8fr) 1fr 1fr;gap:0;border-top:2px solid ${INK};font-size:15px">
       <div style="padding:8px 6px;font-weight:700;color:${GREY};font-size:13px"></div><div style="padding:8px 6px;font-weight:700;color:${GREY};font-size:13px">DÉJÀ VU · CM 1–3</div><div style="padding:8px 6px;font-weight:700;color:${RED};font-size:13px">AUJOURD’HUI · CM 4</div>
-      ${ROWS.map(([k, a, b, ci]) => `<div style="padding:8px 6px;border-top:1px solid #e9e3d8;font-weight:700">${k}</div><div style="padding:8px 6px;border-top:1px solid #e9e3d8;color:#4a5060">${a}</div><button type="button" data-ci="${ci}" style="all:unset;cursor:pointer;padding:8px 6px;border-top:1px solid #e9e3d8;background:#fbf3f4">${b} <span style="color:${RED};font-size:13px;white-space:nowrap">→ partie ${ci + 1}</span></button>`).join('')}
+      ${ROWS.map(([k, a, b, ci]) => `<div style="padding:8px 6px;border-top:1px solid #e5e7eb;font-weight:700">${k}</div><div style="padding:8px 6px;border-top:1px solid #e5e7eb;color:#4a5060">${a}</div><button type="button" data-ci="${ci}" style="all:unset;cursor:pointer;padding:8px 6px;border-top:1px solid #e5e7eb;background:#fbf3f4">${b} <span style="color:${RED};font-size:13px;white-space:nowrap">→ partie ${ci + 1}</span></button>`).join('')}
     </div>
     <p style="margin:12px 0 0;color:${GREY}">On commence par vous : <button type="button" data-ci="0" style="all:unset;cursor:pointer;color:${RED};font-weight:700">partie 1, triez une boîte de réception →</button></p></div>`;
 
@@ -62,7 +62,7 @@
           const draw = () => {
             wrap.innerHTML = box.map(([from, subj, links, y, body], i) => {
               const on = picked.has(i), ok = shown && on === !!y;
-              const border = shown ? (ok ? '#2e7d4f' : RED) : on ? RED : '#d8cfc0';
+              const border = shown ? (ok ? '#2e7d4f' : RED) : on ? RED : '#d1d5db';
               return `<button type="button" data-i="${i}" style="text-align:left;border:2px solid ${border};border-radius:10px;padding:8px 12px;background:${on ? '#f8eaec' : '#fff'};cursor:pointer;font:inherit">
                 <div style="display:flex;justify-content:space-between;gap:8px"><b>${from}</b><span style="color:${GREY};font-size:13px">${links} lien${links > 1 ? 's' : ''}${on ? ' · <b style="color:' + RED + '">spam</b>' : ''}</span></div>
                 <div>${subj}</div><div style="color:${GREY};font-size:13px">${body}</div>${shown ? `<div style="font-size:13px;color:${ok ? '#2e7d4f' : RED}">${y ? 'Vrai spam' : 'Vrai message'}${ok ? ' ✓' : ' ✗'}</div>` : ''}</button>`;
@@ -214,7 +214,7 @@
         }},
       {title: 'Trois sorties dans le code', prompt: 'Même modèle dans scikit-learn. Que renvoie <code>logit.predict([[3]])</code> ?',
         render(ctx) {
-          ctx.visual.innerHTML = `<pre style="margin:0 auto;max-width:620px;background:#fafafa;border:1px solid #e9e3d8;border-radius:10px;padding:12px 16px;font-size:14.5px;line-height:1.7">logit = LogisticRegression().fit(liens, spam)
+          ctx.visual.innerHTML = `<pre style="margin:0 auto;max-width:620px;background:#fafafa;border:1px solid #e5e7eb;border-radius:10px;padding:12px 16px;font-size:14.5px;line-height:1.7">logit = LogisticRegression().fit(liens, spam)
 logit.decision_function([[3]])     # [0.313]  score z
 logit.predict_proba([[3]])[:, 1]   # [0.578]  probabilité p
 logit.predict([[3]])               # ?</pre>`;
@@ -382,7 +382,7 @@ logit.predict([[3]])               # ?</pre>`;
         }},
       {title: 'Dans le code', prompt: '<code>LogisticRegression</code> descend la pente pour vous. Ce message apparaît : <code>ConvergenceWarning: lbfgs failed to converge</code>. Que faire d’abord ?',
         render(ctx) {
-          ctx.visual.innerHTML = `<pre style="margin:0 auto;max-width:620px;background:#fafafa;border:1px solid #e9e3d8;border-radius:10px;padding:12px 16px;font-size:14.5px;line-height:1.7">model = make_pipeline(StandardScaler(),
+          ctx.visual.innerHTML = `<pre style="margin:0 auto;max-width:620px;background:#fafafa;border:1px solid #e5e7eb;border-radius:10px;padding:12px 16px;font-size:14.5px;line-height:1.7">model = make_pipeline(StandardScaler(),
                       LogisticRegression(max_iter=1000))
 model.fit(X_train, y_train)    # solveur itératif lbfgs</pre>`;
           ctx.choices([

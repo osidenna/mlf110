@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const L = window.Lab, fr = L.fr;
-  const W = 760, H = 430, BAD = '#b4532a', ACT = '#7b1e2e', MUTED = '#858b96', INK = '#1d2433', BLUE = '#4e79a7';
+  const W = 760, H = 430, BAD = '#b4532a', ACT = '#0f766e', MUTED = '#858b96', INK = '#1d2433', BLUE = '#4e79a7';
   const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
   const sum = xs => xs.reduce((t, v) => t + v, 0), mean = xs => sum(xs) / xs.length;
   const median = xs => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
