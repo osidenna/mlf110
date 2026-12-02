@@ -102,14 +102,15 @@
   const legend = items => `<div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;font-size:14px;margin-top:4px">${items.map(([c, t, dash]) => `<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${c}" stroke-width="3" ${dash ? 'stroke-dasharray="5 4"' : ''}/></svg> ${t}</span>`).join('')}</div>`;
   // Gini et entropie en fonction de p.
   function impurityPlot(into) {
-    const f = K.frame(svgBox(into, 420), {x: [0, 1], y: [0, 1], w: 320, h: 200, xticks: .25, yticks: .25, xfmt: v => fr(v, 2), yfmt: v => fr(v, 2), xl: 'p : proportion de la classe 1', yl: 'impureté', label: 'Gini et entropie en fonction de p', layers: ['c'], noclip: ['c']});
+    const f = K.frame(svgBox(into, 420), {x: [0, 1], y: [0, 1], w: 320, h: 200, xticks: .25, yticks: .25, xfmt: v => fr(v, 2), yfmt: v => fr(v, 2), xl: 'p : proportion de chiens dans le nœud', yl: 'impureté', label: 'Gini et entropie en fonction de p', layers: ['c'], noclip: ['c']});
     const pts = fn => Array.from({length: 101}, (_, i) => i / 100).map(p => `${f.X(p)},${f.Y(fn(p))}`).join(' ');
     const H = p => (p <= 0 || p >= 1 ? 0 : -p * Math.log2(p) - (1 - p) * Math.log2(1 - p));
     f.layer('c').innerHTML = `<polyline points="${pts(p => 2 * p * (1 - p))}" fill="none" stroke="${RED}" stroke-width="3"/>` +
       `<polyline points="${pts(H)}" fill="none" stroke="${BLUE}" stroke-width="3" stroke-dasharray="7 5"/>` +
-      `<line x1="${f.X(.5)}" x2="${f.X(.5)}" y1="${f.Y(0)}" y2="${f.Y(1)}" stroke="#cbd5e1" stroke-dasharray="3 4"/>` +
-      `<text x="${f.X(.5)}" y="${f.Y(.2)}" font-size="12" fill="${GREY}" text-anchor="middle">le plus mélangé</text>` +
-      `<text x="${f.X(.01)}" y="${f.Y(.06)}" font-size="12" fill="${GREY}">pur</text><text x="${f.X(.99)}" y="${f.Y(.06)}" font-size="12" fill="${GREY}" text-anchor="end">pur</text>`;
+      [[0, '0', 10, -8, 'start'], [.2, '0,32', 12, 18, 'start'], [.5, '0,5', 0, 22, 'middle']].map(([p, t, dx, dy, a]) => {
+        const x = f.X(p), y = f.Y(2 * p * (1 - p));
+        return `<circle cx="${x}" cy="${y}" r="5.5" fill="${RED}" stroke="#fff" stroke-width="2"/><text x="${x + dx}" y="${y + dy}" font-size="13" font-weight="700" fill="${RED}" text-anchor="${a}">${t}</text>`;
+      }).join('');
     (into.lastChild).insertAdjacentHTML('beforeend', legend([[RED, 'Gini 2p(1 − p)'], [BLUE, 'entropie', true]]));
   }
   // Données simulées : chats au centre, chiens autour, 15 % d'étiquettes bruitées.
@@ -315,9 +316,9 @@ recherche.best_params_, recherche.score(X_test, y_test)`);
           ctx.visual.innerHTML = def('Deux fils', '\\[\\mathcal N_1(j,s)=\\{X\\in\\mathcal N\\mid X_j\\le s\\}\\qquad\\mathcal N_2(j,s)=\\{X\\in\\mathcal N\\mid X_j>s\\}\\]') +
             `<div style="margin-top:12px">${card(list(['\\(j\\in\\{1,\\dots,p\\}\\) : quelle variable.', '\\(s\\) : un seuil, pris au milieu de deux valeurs observées consécutives de \\(X_j\\) ; seuls ces seuils changent la partition. Une division est <b>admissible</b> si aucun des deux fils n’est vide.', 'Nombre de divisions admissibles : variable quantitative ou ordinale à \\(m\\) valeurs distinctes : \\(m-1\\) ; variable nominale à \\(m\\) modalités : \\(2^{m-1}-1\\).', 'La sélection de \\((j,s)\\) optimise un critère qui mesure l’<b>impureté</b> des deux fils.']))}</div>`;
         }},
-      {title: 'Impureté', free: true, prompt: 'L’impureté d’un nœud est <b>faible</b> s’il est homogène, <b>élevée</b> s’il est mélangé. \\(p(\\mathcal N)\\) : proportion de la classe 1 dans \\(\\mathcal N\\).',
+      {title: 'Impureté', free: true, prompt: 'L’impureté mesure à quel point un nœud est <b>mélangé</b> : 0 s’il ne contient qu’une classe, maximale s’il en contient autant de chaque. \\(p\\) : proportion de chiens dans le nœud.',
         render(ctx) {
-          ctx.visual.innerHTML = cols('<div data-imp></div>', def('Gini', '\\[\\mathcal I(\\mathcal N)=2\\,p(\\mathcal N)\\big(1-p(\\mathcal N)\\big)\\]Chance que deux observations tirées au hasard soient de classes différentes.') + `<div style="margin-top:12px">${def('Entropie', '\\[\\mathcal H(\\mathcal N)=-p\\log_2p-(1-p)\\log_2(1-p)\\]Même allure : 0 si pur, maximum en \\(p=\\tfrac12\\).')}</div>`, 1);
+          ctx.visual.innerHTML = cols('<div data-imp></div>', def('Gini', '\\[\\mathcal I(\\mathcal N)=2\\,p(\\mathcal N)\\big(1-p(\\mathcal N)\\big)\\]<table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:15px"><tr style="color:#6e7380"><td>nœud de 10</td><td>\\(p\\)</td><td>Gini</td></tr><tr><td>10 chats</td><td>0</td><td><b>0</b></td></tr><tr><td>2 chiens, 8 chats</td><td>0,2</td><td><b>0,32</b></td></tr><tr><td>5 chiens, 5 chats</td><td>0,5</td><td><b>0,5</b></td></tr></table>') + `<div style="margin-top:12px">${def('Entropie', '\\[\\mathcal H(\\mathcal N)=-p\\log_2p-(1-p)\\log_2(1-p)\\]Même forme, autre échelle (maximum 1). Les deux choisissent presque toujours la même coupe.')}</div>`, 1);
           impurityPlot(ctx.visual.querySelector('[data-imp]'));
         }},
       {title: 'Gain d’impureté', free: true, prompt: 'Une coupe est bonne si ses deux fils sont <b>plus purs</b> que le nœud, en tenant compte de leur taille.',
@@ -351,7 +352,7 @@ recherche.best_params_, recherche.score(X_test, y_test)`);
             'Sinon, pour chaque variable \\(j\\) et chaque seuil candidat \\(s\\) : calculer \\(\\Delta(\\mathcal I)\\).',
             'Garder le couple \\((j^*,s^*)\\) de plus grand gain.',
             'Construire(\\(\\mathcal N_1(j^*,s^*)\\)) puis Construire(\\(\\mathcal N_2(j^*,s^*)\\)).'].map(t => `<li style="margin:10px 0">${t}</li>`).join('')}</ol>`, '#fafafa') +
-            `<div style="margin-top:24px">${box('', '<b>Glouton</b> : le meilleur arbre est trop coûteux à chercher (NP-difficile) ; on prend la meilleure coupe sur le moment.')}</div>`;
+            `<div style="margin-top:24px">${box('', '<b>Glouton</b> : à chaque nœud, on prend la coupe qui purifie le plus <b>tout de suite</b>, sans regarder les coupes suivantes. Essayer tous les arbres possibles prendrait beaucoup trop de temps.')}</div>`;
         }},
       {title: 'Une division à chaque étape', free: true, prompt: 'Sur nos données : chaque étape ajoute une coupe parallèle à un axe, et l’arbre grandit d’un niveau.',
         render(ctx) {
@@ -370,7 +371,7 @@ recherche.best_params_, recherche.score(X_test, y_test)`);
     {title: 'II.6 Arbre · Profondeur et élagage', minutes: 8, question: 'Quand arrêter de couper ?', steps: [
       {title: 'L’arbre maximal', prompt: 'Pourquoi l’arbre maximal a-t-il toujours 100 % sur les données d’apprentissage ?',
         render(ctx) {
-          ctx.visual.innerHTML = box('Comment construire un bon arbre ? Trois options', `<ol style="margin:0;padding-left:1.4em">${['Construire l’<b>arbre maximal</b> : découper jusqu’à ne plus pouvoir.', 'Se donner un <b>critère d’arrêt</b> : profondeur maximale, effectif minimal par feuille.', 'Construire un grand arbre, puis en choisir un <b>sous-arbre</b> (élagage).'].map(t => `<li style="margin:12px 0">${t}</li>`).join('')}</ol>`);
+          ctx.visual.innerHTML = box('Quand arrêter de couper ? Trois options', `<ol style="margin:0;padding-left:1.4em">${['<b>Ne jamais s’arrêter</b> : arbre maximal. Risque : sur-apprentissage.', 'S’arrêter <b>avant</b> : critère d’arrêt (profondeur maximale, effectif minimal par feuille).', 'S’arrêter <b>après</b> : construire un grand arbre, puis le tailler (élagage). C’est l’option de CART.'].map(t => `<li style="margin:12px 0">${t}</li>`).join('')}</ol>`);
           ctx.choices([
             {text: 'Chaque feuille finit par être pure', right: true, why: 'On coupe tant qu’un nœud mélange les classes : chaque observation d’apprentissage finit dans une feuille de sa classe (sauf doublons de classes différentes). Comme pour le 1-NN, ce 100 % ne dit rien sur de nouvelles données.'},
             {text: 'Le Gini garantit la meilleure généralisation', why: 'Le Gini choisit les coupes sur l’apprentissage ; il ne voit pas de nouvelles données.'},
@@ -378,7 +379,7 @@ recherche.best_params_, recherche.score(X_test, y_test)`);
         }},
       {title: 'Biais, variance, élagage', free: true, prompt: 'La profondeur régule le compromis biais/variance, comme \\(k\\) pour le k-NN.',
         render(ctx) {
-          ctx.visual.innerHTML = cols('<div data-depth></div>', box('Élagage (<i>pruning</i>), en 3 temps', `<ol style="margin:0;padding-left:1.4em">${['Construire un arbre maximal \\(\\mathcal T_{\\max}\\).', 'Extraire une suite d’arbres emboîtés \\(\\mathcal T_{\\max}=\\mathcal T_0\\supset\\mathcal T_1\\supset\\dots\\supset\\mathcal T_K\\) (racine seule).', 'Choisir un arbre de cette suite par <b>validation croisée</b>.'].map(t => `<li style="margin:8px 0">${t}</li>`).join('')}</ol>`, '#fafafa'), 1.2);
+          ctx.visual.innerHTML = cols('<div data-depth></div>', box('Option 3 en détail : l’élagage (<i>pruning</i>)', `<ol style="margin:0;padding-left:1.4em">${['Construire un arbre maximal \\(\\mathcal T_{\\max}\\).', 'Extraire une suite d’arbres emboîtés \\(\\mathcal T_{\\max}=\\mathcal T_0\\supset\\mathcal T_1\\supset\\dots\\supset\\mathcal T_K\\) (racine seule).', 'Choisir un arbre de cette suite par <b>validation croisée</b>.'].map(t => `<li style="margin:8px 0">${t}</li>`).join('')}</ol>`, '#fafafa'), 1.2);
           depthPlot(ctx.visual.querySelector('[data-depth]'));
         }},
       {title: 'En pratique', free: true, prompt: 'La profondeur maximale se choisit par validation croisée.',
