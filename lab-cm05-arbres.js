@@ -80,7 +80,6 @@
     ['Ce qu’on prédit', 'un oui/non : spam ou pas (CM 4)', 'un oui/non : <b>chat ou chien</b>', 0],
     ['Le modèle', 'un score <b>b + w·x</b> : la frontière est une droite', '<b>pas de formule</b> : demander aux voisins (k-NN), puis poser des questions (arbre)', 1],
     ['Ce qu’on garde après l’entraînement', 'quelques nombres : b et w', 'k-NN : <b>tous les animaux</b> ; arbre : <b>ses questions</b>', 2],
-    ['Les unités', 'la mise à l’échelle aide (CM 2, CM 3)', 'k-NN : <b>indispensable</b> ; arbre : inutile', 5],
     ['Régler sur la validation', 'λ (CM 3), le seuil (CM 4)', 'le nombre de voisins <b>k</b>, la <b>profondeur</b> de l’arbre', 4],
     ['La perte', 'MSE, log-loss', 'arbre : l’<b>impureté</b> (Gini) de chaque nœud', 8]];
   const coverBefore = `<div style="margin:6px 0 4px">

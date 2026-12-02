@@ -239,7 +239,7 @@
       current = {ctx, get solver() { return solver; }};
       s.render(ctx);
       setAnswer();
-      if (course.compactChapters && !s.kind && s.k === s.chapter.steps.length - 1 && s.chapter.goal) {
+      if (course.compactChapters && !course.noSummary && !s.kind && s.k === s.chapter.steps.length - 1 && s.chapter.goal) {
         screen.append(el('aside', 'lab-chapter-summary', '<b>À retenir</b><div>' + s.chapter.goal + '</div>'));
       }
       // Le bilan reste disponible sans ajouter un dernier écran de texte.
