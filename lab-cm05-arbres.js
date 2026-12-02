@@ -27,8 +27,9 @@
     for (let v = 2; v <= 11; v++) g += `<line x1="${f.X(v)}" x2="${f.X(v)}" y1="${f.Y(0)}" y2="${f.Y(7)}" stroke="#eee"/>`;
     for (let v = 0; v <= 7; v++) g += `<line x1="${f.X(2)}" x2="${f.X(11)}" y1="${f.Y(v)}" y2="${f.Y(v)}" stroke="#eee"/>`;
     f.layer('g').innerHTML = g;
-    f.layer('p').innerHTML = HAND.map(a => `<g transform="translate(${f.X(a.x1)},${f.Y(a.x2)}) scale(1.1)">${window.Animals.head(a.y ? 'chien' : 'chat')}</g>`).join('') +
-      `<g transform="translate(${f.X(Q.x1)},${f.Y(Q.x2)}) scale(1.25)">${window.Animals.head('inconnu')}</g>` + (o.labels ? HAND.map(a => `<text x="${f.X(a.x1) + 16}" y="${f.Y(a.x2) - 12}" font-size="12" fill="${GREY}">(${a.x1} ; ${a.x2})</text>`).join('') + `<text x="${f.X(Q.x1) + 16}" y="${f.Y(Q.x2) - 14}" font-size="12" font-weight="700" fill="${RED}">? (6 ; 3)</text>` : '');
+    const pts = o.pts || HAND;
+    f.layer('p').innerHTML = pts.map(a => `<g transform="translate(${f.X(a.x1)},${f.Y(a.x2)}) scale(1.1)">${window.Animals.head(a.y ? 'chien' : 'chat')}</g>`).join('') +
+      `<g transform="translate(${f.X(Q.x1)},${f.Y(Q.x2)}) scale(1.25)">${window.Animals.head('inconnu')}</g>` + (o.labels ? pts.map(a => `<text x="${f.X(a.x1) + 16}" y="${f.Y(a.x2) - 12}" font-size="12" fill="${GREY}">(${a.x1} ; ${a.x2})</text>`).join('') + `<text x="${f.X(Q.x1) + 16}" y="${f.Y(Q.x2) - 14}" font-size="12" font-weight="700" fill="${RED}">? (6 ; 3)</text>` : '');
     return f;
   }
 
@@ -156,11 +157,11 @@
   const def = (title, html) => card(`<b style="color:${RED}">${title}</b><div style="margin-top:6px;line-height:1.65">${html}</div>`, '#ffffff');
   const keep = html => card(`<b>À retenir.</b> ${html}`, '#e3f3f0');
   // Les quatre animaux connus, l'inconnu, et la boule des k plus proches voisins (en unités des données).
-  function knnFigure(into, {k = 0, metric = 'euc', labels = true} = {}) {
+  function knnFigure(into, {k = 0, metric = 'euc', labels = true, pts = HAND} = {}) {
     into.style.maxWidth = '380px';
-    const f = handPlot(into, {labels});
+    const f = handPlot(into, {labels, pts});
     if (k) {
-      const d = metric === 'euc' ? euc : man, ds = HAND.map(d).sort((a, b) => a - b), r = k < ds.length ? (ds[k - 1] + ds[k]) / 2 : ds[k - 1] + .3;
+      const d = metric === 'euc' ? euc : man, ds = pts.map(d).sort((a, b) => a - b), r = k < ds.length ? (ds[k - 1] + ds[k]) / 2 : ds[k - 1] + .3;
       const shape = metric === 'euc'
         ? `<ellipse cx="${f.X(Q.x1)}" cy="${f.Y(Q.x2)}" rx="${f.X(Q.x1 + r) - f.X(Q.x1)}" ry="${f.Y(Q.x2) - f.Y(Q.x2 + r)}"/>`
         : `<polygon points="${[[r, 0], [0, r], [-r, 0], [0, -r]].map(([a, b]) => `${f.X(Q.x1 + a)},${f.Y(Q.x2 + b)}`).join(' ')}"/>`;
@@ -193,7 +194,7 @@
       {title: 'Prédire comme ses voisins', free: true, prompt: 'On regarde les <b>k animaux connus les plus proches</b> et on prend leur classe majoritaire.',
         render(ctx) {
           const d = K.duo(ctx, 24), l = K.half(d, 340), r = K.half(d, 260);
-          knnFigure(l, {k: 3});
+          knnFigure(l, {k: 3, labels: false, pts: HAND.map(a => (a.x1 === 9 ? {x1: 10, x2: 3, y: 1} : a))});
           r.innerHTML = card(list(['Données connues : 2 chats, 2 chiens.', 'Nouvel animal <b>?</b> : 6 kg, pelage 3 cm.', 'Avec \\(k=3\\) : on garde les 3 plus proches (zone en pointillés) et on fait <b>voter</b>.', 'En régression, on prend la <b>moyenne</b> des voisins au lieu du vote.']));
         }}
     ]},
@@ -337,9 +338,10 @@ recherche.best_params_, recherche.score(X_test, y_test)`);
       {title: 'Exemple : les 46 animaux', prompt: 'Sur les 46 animaux, \\(\\mathcal I(\\mathcal N)=0{,}485\\). Deux découpes candidates, gauche : poids &lt; 7 kg ; droite : pelage &lt; 4,25 cm. Laquelle choisir ?',
         render(ctx) {
           ctx.visual.innerHTML = cols(fig('cart-gini.svg', 'Deux découpes candidates : poids inférieur à 7 kg à gauche, pelage inférieur à 4,25 cm à droite'),
-            table(['', '\\(\\mathcal I(\\mathcal N_1)\\)', '\\(\\mathcal I(\\mathcal N_2)\\)'], [['Gauche', '0,498', '0,305'], ['Droite', '0,266', '0,483']]), 1.4);
+            table(['', '\\(\\mathbb P(\\mathcal N_1)\\)', '\\(\\mathcal I(\\mathcal N_1)\\)', '\\(\\mathbb P(\\mathcal N_2)\\)', '\\(\\mathcal I(\\mathcal N_2)\\)'], [['Gauche', '30/46 ≈ 0,65', '0,498', '16/46 ≈ 0,35', '0,305'], ['Droite', '19/46 ≈ 0,41', '0,266', '27/46 ≈ 0,59', '0,483']]) +
+            `<p style="margin:12px 0 0;line-height:1.6">\\(\\Delta=0{,}485-\\big(\\mathbb P(\\mathcal N_1)\\,\\mathcal I(\\mathcal N_1)+\\mathbb P(\\mathcal N_2)\\,\\mathcal I(\\mathcal N_2)\\big)\\)</p>`, 1.4);
           ctx.choices([
-            {text: 'La découpe de droite (pelage)', right: true, why: 'En pondérant chaque fils par sa proportion : \\(\\Delta(\\mathcal I)=0{,}054\\) à gauche, <b>0,092</b> à droite. On choisit la découpe de droite.'},
+            {text: 'La découpe de droite (pelage)', right: true, why: 'Gauche : \\(0{,}485-(0{,}65\\times0{,}498+0{,}35\\times0{,}305)\\approx0{,}054\\). Droite : \\(0{,}485-(0{,}41\\times0{,}266+0{,}59\\times0{,}483)\\approx\\mathbf{0{,}09}\\). On choisit la découpe de droite.'},
             {text: 'La découpe de gauche (poids)', why: 'Ses deux fils restent très mélangés (0,498 et 0,305) : gain 0,054 seulement, contre 0,092 à droite.'},
             {text: 'Celle qui a le plus petit \\(\\mathcal I(\\mathcal N_1)\\)', why: 'Il faut pondérer les deux fils par leur proportion \\(\\mathbb P(\\mathcal N_k)\\) : c’est le gain qui décide.'}]);
         }}
