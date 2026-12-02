@@ -14,6 +14,8 @@
   const code = s => `<pre style="margin:0 auto;max-width:640px;background:#fafafa;border:1px solid #e5e7eb;border-radius:10px;padding:12px 16px;font-size:clamp(12.5px,3.4vw,14.5px);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:auto">${s}</pre>`;
   const heads = (dogs, cats, size = 30) => `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:2px">${Array.from({length: dogs}, () => headSvg('chien', size)).join('')}${Array.from({length: cats}, () => headSvg('chat', size)).join('')}</div>`;
   const fig = (src, alt, cap = '') => `<figure style="margin:0 auto;max-width:760px"><img src="assets/lecture3/${src}" alt="${alt}" style="display:block;margin:0 auto;max-width:100%;width:auto;height:auto;max-height:min(44vh,400px)">${cap ? `<figcaption style="text-align:center;color:${GREY};font-size:14px;margin-top:6px">${cap}</figcaption>` : ''}</figure>`;
+  // Deux colonnes sur grand écran (la diapositive tient sans défiler), empilées sur téléphone.
+  const cols = (a, b, wa = 1.6) => `<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:center"><div style="flex:${wa} 1 400px;min-width:0">${a}</div><div style="flex:1 1 260px;min-width:0">${b}</div></div>`;
   const list = items => `<ul style="margin:0;padding-left:1.2em;line-height:1.6">${items.map(t => `<li>${t}</li>`).join('')}</ul>`;
 
   /* ---------- k-NN à la main : quatre animaux connus, un inconnu (exercice du cours SID34). ---------- */
@@ -76,204 +78,146 @@
   /* ---------- Couverture : ce qu'on a vu (CM 1–4), ce qu'on voit aujourd'hui. ---------- */
   const ROWS = [
     ['Ce qu’on prédit', 'un oui/non : spam ou pas (CM 4)', 'un oui/non : <b>chat ou chien</b>', 0],
-    ['Le modèle', 'un score <b>b + w·x</b> : la frontière est une droite', '<b>pas de formule</b> : demander aux voisins (k-NN) ou poser des questions (arbre)', 0],
-    ['Ce qu’on garde après l’entraînement', 'quelques nombres : b et w', 'k-NN : <b>tous les animaux</b> ; arbre : <b>ses questions</b>', 0],
-    ['Les unités', 'la mise à l’échelle aide (CM 2, CM 3)', 'k-NN : <b>indispensable</b> ; arbre : inutile', 8],
-    ['Régler sur la validation', 'λ (CM 3), le seuil (CM 4)', 'le nombre de voisins <b>k</b>, la <b>profondeur</b> de l’arbre', 5],
-    ['La perte', 'MSE, log-loss', 'arbre : l’<b>impureté</b> (Gini) de chaque groupe', 2]];
+    ['Le modèle', 'un score <b>b + w·x</b> : la frontière est une droite', '<b>pas de formule</b> : demander aux voisins (k-NN), puis poser des questions (arbre)', 1],
+    ['Ce qu’on garde après l’entraînement', 'quelques nombres : b et w', 'k-NN : <b>tous les animaux</b> ; arbre : <b>ses questions</b>', 2],
+    ['Les unités', 'la mise à l’échelle aide (CM 2, CM 3)', 'k-NN : <b>indispensable</b> ; arbre : inutile', 5],
+    ['Régler sur la validation', 'λ (CM 3), le seuil (CM 4)', 'le nombre de voisins <b>k</b>, la <b>profondeur</b> de l’arbre', 4],
+    ['La perte', 'MSE, log-loss', 'arbre : l’<b>impureté</b> (Gini) de chaque nœud', 8]];
   const coverBefore = `<div style="margin:6px 0 4px">
     <p style="margin:0 0 12px;font-size:17px">Même question qu’au CM 4 : <b>oui ou non ?</b> Mais quand la frontière n’est pas une droite, on change de modèle : <b>ressembler à ses voisins</b>, ou <b>répondre à une suite de questions</b>.</p>
     <div style="display:grid;grid-template-columns:minmax(110px,.8fr) 1fr 1fr;gap:0;border-top:2px solid ${INK};font-size:15px">
       <div style="padding:8px 6px"></div><div style="padding:8px 6px;font-weight:700;color:${GREY};font-size:13px">DÉJÀ VU · CM 1–4</div><div style="padding:8px 6px;font-weight:700;color:${RED};font-size:13px">AUJOURD’HUI · CM 5</div>
       ${ROWS.map(([k, a, b, ci]) => `<div style="padding:8px 6px;border-top:1px solid #e5e7eb;font-weight:700">${k}</div><div style="padding:8px 6px;border-top:1px solid #e5e7eb;color:#4a5060">${a}</div><button type="button" data-ci="${ci}" style="all:unset;cursor:pointer;padding:8px 6px;border-top:1px solid #e5e7eb;background:#e3f3f0">${b}</button>`).join('')}
     </div>
-    <p style="margin:12px 0 0;color:${GREY}">On commence par vous : <button type="button" data-ci="0" style="all:unset;cursor:pointer;color:${RED};font-weight:700">partie 1, quand la droite ne suffit plus →</button></p></div>`;
+    <p style="margin:12px 0 0;color:${GREY}">On commence par vous : <button type="button" data-ci="0" style="all:unset;cursor:pointer;color:${RED};font-weight:700">introduction →</button></p></div>`;
+
+  /* ---------- Cours magistral : introduction, I. k-NN, II. CART, III. synthèse.
+     Chaque méthode suit le même fil : principe, formalisation, algorithme, exemple à la main,
+     hyperparamètre, propriétés, code. Une question de vérification par grande étape. ---------- */
+  // Version aérée pour les diapositives de cours : texte plus grand, plus d'espace.
+  const bigTable = (head, rows) => `<div style="overflow-x:auto;max-width:100%"><table class="lab-bigtable" style="width:100%;max-width:none;border-collapse:collapse;font-size:clamp(14px,3.8vw,18px);line-height:1.5"><thead><tr>${head.map(h => `<th style="padding:12px 18px;text-align:left;border-bottom:2px solid ${INK}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td style="padding:14px 18px;vertical-align:top;border-bottom:1px solid #e5e7eb">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const box = (title, html, bg = '#ffffff') => `<div style="border:1.5px solid #d1d5db;border-radius:14px;padding:20px 24px;background:${bg};font-size:clamp(15px,3.8vw,18px);line-height:1.8">${title ? `<b style="color:${RED};display:block;margin-bottom:8px">${title}</b>` : ''}${html}</div>`;
+  const grid = (items, min = 300) => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(${min}px,1fr));gap:24px">${items.join('')}</div>`;
+  /* ---------- Figures du cours magistral. ---------- */
+  const svgBox = (into, maxW) => { const d = L.el('div'); d.style.cssText = `max-width:${maxW}px;margin:0 auto`; into.append(d); return d; };
+  const legend = items => `<div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;font-size:14px;margin-top:4px">${items.map(([c, t, dash]) => `<span><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="${c}" stroke-width="3" ${dash ? 'stroke-dasharray="5 4"' : ''}/></svg> ${t}</span>`).join('')}</div>`;
+  // Gini et entropie en fonction de p.
+  function impurityPlot(into) {
+    const f = K.frame(svgBox(into, 420), {x: [0, 1], y: [0, 1], w: 320, h: 200, xticks: .25, yticks: .25, xfmt: v => fr(v, 2), yfmt: v => fr(v, 2), xl: 'p : proportion de la classe 1', yl: 'impureté', label: 'Gini et entropie en fonction de p', layers: ['c'], noclip: ['c']});
+    const pts = fn => Array.from({length: 101}, (_, i) => i / 100).map(p => `${f.X(p)},${f.Y(fn(p))}`).join(' ');
+    const H = p => (p <= 0 || p >= 1 ? 0 : -p * Math.log2(p) - (1 - p) * Math.log2(1 - p));
+    f.layer('c').innerHTML = `<polyline points="${pts(p => 2 * p * (1 - p))}" fill="none" stroke="${RED}" stroke-width="3"/>` +
+      `<polyline points="${pts(H)}" fill="none" stroke="${BLUE}" stroke-width="3" stroke-dasharray="7 5"/>` +
+      `<line x1="${f.X(.5)}" x2="${f.X(.5)}" y1="${f.Y(0)}" y2="${f.Y(1)}" stroke="#cbd5e1" stroke-dasharray="3 4"/>` +
+      `<text x="${f.X(.5)}" y="${f.Y(.2)}" font-size="12" fill="${GREY}" text-anchor="middle">le plus mélangé</text>` +
+      `<text x="${f.X(.01)}" y="${f.Y(.06)}" font-size="12" fill="${GREY}">pur</text><text x="${f.X(.99)}" y="${f.Y(.06)}" font-size="12" fill="${GREY}" text-anchor="end">pur</text>`;
+    (into.lastChild).insertAdjacentHTML('beforeend', legend([[RED, 'Gini 2p(1 − p)'], [BLUE, 'entropie', true]]));
+  }
+  // Données simulées : chats au centre, chiens autour, 15 % d'étiquettes bruitées.
+  function noisyAnimals(seed, n) {
+    const r = window.LabFit.rng(seed);
+    return Array.from({length: n}, () => {
+      const x1 = 2 + 11 * r(), x2 = 8 * r(), inside = ((x1 - 6.5) / 2.6) ** 2 + ((x2 - 4.5) / 2.2) ** 2 < 1;
+      let y = inside ? 0 : 1; if (r() < .15) y = 1 - y;
+      return {x1, x2, y};
+    });
+  }
+  let depthCache = null;
+  function depthCurve() {
+    if (depthCache) return depthCache;
+    const tr = noisyAnimals(2, 150), va = noisyAnimals(102, 3000);
+    const err = (t, P) => P.filter(a => (M.prob(t, a) >= .5 ? 1 : 0) !== a.y).length / P.length;
+    return (depthCache = Array.from({length: 10}, (_, i) => { const t = M.cart(tr, {depth: i + 1}); return {d: i + 1, tr: err(t, tr), va: err(t, va)}; }));
+  }
+  function depthPlot(into) {
+    const c = depthCurve(), best = c.reduce((b, x) => (x.va < b.va ? x : b), c[0]);
+    const f = K.frame(svgBox(into, 460), {x: [1, 10], y: [0, .4], w: 360, h: 210, xticks: 1, yticks: .1, xfmt: v => v, yfmt: v => fr(v * 100, 0) + ' %', xl: 'profondeur de l’arbre', yl: 'erreur', label: 'Erreur d’apprentissage et de validation selon la profondeur', layers: ['c'], noclip: ['c']});
+    const line = (k, col, dash) => `<polyline points="${c.map(x => `${f.X(x.d)},${f.Y(x[k])}`).join(' ')}" fill="none" stroke="${col}" stroke-width="3" ${dash ? 'stroke-dasharray="7 5"' : ''}/>` + c.map(x => `<circle cx="${f.X(x.d)}" cy="${f.Y(x[k])}" r="3.5" fill="${col}"/>`).join('');
+    f.layer('c').innerHTML = `<line x1="${f.X(best.d)}" x2="${f.X(best.d)}" y1="${f.Y(0)}" y2="${f.Y(.4)}" stroke="${GREEN}" stroke-width="2" stroke-dasharray="4 4"/>` +
+      `<text x="${f.X(best.d) + 6}" y="${f.Y(.38)}" font-size="12" font-weight="700" fill="${GREEN}">profondeur choisie : ${best.d}</text>` +
+      `<text x="${f.X(1.1)}" y="${f.Y(.015)}" font-size="12" fill="${GREY}">← biais</text><text x="${f.X(9.9)}" y="${f.Y(.015)}" font-size="12" fill="${GREY}" text-anchor="end">variance →</text>` +
+      line('tr', BLUE, true) + line('va', RED, false);
+    into.lastChild.insertAdjacentHTML('beforeend', legend([[BLUE, 'apprentissage', true], [RED, 'validation']]) + `<p style="text-align:center;color:${GREY};font-size:13px;margin:4px 0 0">150 animaux simulés, 15 % d’étiquettes bruitées ; validation sur 3 000.</p>`);
+  }
+  // Boules de rayon 1 : Manhattan (losange), euclidienne (cercle), Tchebychev (carré).
+  function ballsPlot(into) {
+    const s = 64, cx = 110, cy = 100, X = v => cx + v * s, Y = v => cy - v * s;
+    into.insertAdjacentHTML('beforeend', `<div style="max-width:240px;margin:0 auto"><svg viewBox="0 0 220 210" role="img" aria-label="Points à distance 1 de l’origine pour trois distances">
+      <line x1="${X(-1.45)}" x2="${X(1.45)}" y1="${cy}" y2="${cy}" stroke="#cbd5e1"/><line x1="${cx}" x2="${cx}" y1="${Y(1.45)}" y2="${Y(-1.45)}" stroke="#cbd5e1"/>
+      <rect x="${X(-1)}" y="${Y(1)}" width="${2 * s}" height="${2 * s}" fill="none" stroke="${GREY}" stroke-width="2.5"/>
+      <circle cx="${cx}" cy="${cy}" r="${s}" fill="none" stroke="${RED}" stroke-width="3"/>
+      <polygon points="${X(1)},${cy} ${cx},${Y(1)} ${X(-1)},${cy} ${cx},${Y(-1)}" fill="none" stroke="${BLUE}" stroke-width="3" stroke-dasharray="6 4"/>
+      <circle cx="${cx}" cy="${cy}" r="3.5" fill="${INK}"/><text x="${X(1) + 4}" y="${cy + 14}" font-size="12" fill="${GREY}">1</text>
+    </svg>${legend([[BLUE, 'Manhattan', true], [RED, 'euclidienne'], [GREY, 'Tchebychev']])}<p style="text-align:center;color:${GREY};font-size:13px;margin:6px 0 0">Points à distance 1 du centre.</p></div>`);
+  }
+
+  const lead = html => `<p style="margin:0 0 10px">${html}</p>`;
+  const algo = (title, lines) => card(`<b>${title}</b><ol style="margin:8px 0 0;padding-left:1.4em;line-height:1.75">${lines.map(l => `<li>${l}</li>`).join('')}</ol>`, '#fafafa');
+  const def = (title, html) => card(`<b style="color:${RED}">${title}</b><div style="margin-top:6px;line-height:1.65">${html}</div>`, '#ffffff');
+  const keep = html => card(`<b>À retenir.</b> ${html}`, '#e3f3f0');
+  // Les quatre animaux connus, l'inconnu, et la boule des k plus proches voisins (en unités des données).
+  function knnFigure(into, {k = 0, metric = 'euc', labels = true} = {}) {
+    into.style.maxWidth = '380px';
+    const f = handPlot(into, {labels});
+    if (k) {
+      const d = metric === 'euc' ? euc : man, ds = HAND.map(d).sort((a, b) => a - b), r = k < ds.length ? (ds[k - 1] + ds[k]) / 2 : ds[k - 1] + .3;
+      const shape = metric === 'euc'
+        ? `<ellipse cx="${f.X(Q.x1)}" cy="${f.Y(Q.x2)}" rx="${f.X(Q.x1 + r) - f.X(Q.x1)}" ry="${f.Y(Q.x2) - f.Y(Q.x2 + r)}"/>`
+        : `<polygon points="${[[r, 0], [0, r], [-r, 0], [0, -r]].map(([a, b]) => `${f.X(Q.x1 + a)},${f.Y(Q.x2 + b)}`).join(' ')}"/>`;
+      f.layer('l').innerHTML = `<g fill="${RED}" fill-opacity=".07" stroke="${RED}" stroke-width="1.6" stroke-dasharray="5 4">${shape}</g>`;
+    }
+    return f;
+  }
 
   const chapters = [
-    {title: 'Quand la droite ne suffit plus', minutes: 5, question: 'Pourquoi une droite ne peut-elle pas isoler une région entourée par l’autre classe ?', steps: [
-      {title: 'Le refuge s’agrandit', prompt: 'Le même problème qu’au CM 4, avec quelques animaux de plus : les chats au centre, les chiens autour. Une droite peut-elle séparer les deux espèces ?',
+    {title: 'Introduction', minutes: 5, question: 'Pourquoi changer de modèle ?', steps: [
+      {title: 'Où en est-on ?', free: true, prompt: 'Depuis le CM 1, nos modèles sont <b>linéaires</b> : \\(b+w^{\\top}x\\). La frontière est un <b>hyperplan</b>.',
         render(ctx) {
-          ctx.visual.innerHTML = fig('cart-donnees.svg', 'Les 46 animaux du cours : chats au centre, chiens autour', 'Les 46 animaux du cours : poids et pelage.');
-          ctx.choices([
-            {text: 'Non : chaque côté de la droite garde des chiens', right: true, why: 'Une droite coupe le plan en deux demi-plans. Les chats sont <b>entourés</b> par les chiens : quel que soit le côté, il reste des chiens. La droite ne suit plus.'},
-            {text: 'Oui, avec un bon seuil', why: 'Un seuil sur le score b + w·x reste une droite : il la déplace sans la plier.'},
-            {text: 'Oui, si on standardise', why: 'Standardiser change les unités, pas la forme : une droite reste une droite.'}]);
+          ctx.visual.innerHTML = cols(fig('cart-donnees.svg', 'Les 46 animaux du cours : chats au centre, chiens autour', 'Les 46 animaux : poids et pelage.'),
+            def('Constat', 'Les chats sont <b>entourés</b> par les chiens : de chaque côté d’une droite, il reste des chiens.') +
+            `<div style="margin-top:12px">${def('Non linéaire', 'Une relation ou une structure qu’une transformation linéaire simple ne peut pas représenter.')}</div>`, 1.2);
         }},
-      {title: 'Qu’est-ce que le non-linéaire ?', free: true, prompt: '<b>Non linéaire</b> : une relation ou une structure qu’une transformation linéaire simple ne peut pas représenter. Ces méthodes reposent sur des <b>distances</b>, des <b>voisinages</b> ou des <b>partitions</b>.',
+      {title: 'Objectifs et plan', free: true, prompt: 'Deux méthodes <b>non paramétriques</b>, qui reposent sur la géométrie des données plutôt que sur un vecteur de poids.',
         render(ctx) {
-          ctx.visual.innerHTML = table(['', 'Paramétrique', 'Non paramétrique'], [
+          ctx.visual.innerHTML = cols(table(['', 'Paramétrique', 'Non paramétrique'], [
             ['Exemples', 'régression linéaire, logistique', 'k-NN, arbre'],
             ['Gardé pour prédire', 'quelques nombres appris', 'les points (k-NN), les nœuds (arbre)'],
             ['Avec plus de données', 'toujours autant de nombres', 'ce qui est gardé peut grossir'],
-            ['Réglages choisis avant l’entraînement', 'oui : λ (CM 3)', 'oui : k, profondeur']]) +
-            `<p style="text-align:center;margin:12px 0 0">On passe du <b>sous-espace</b> (linéaire) à la <b>géométrie des données</b> (non linéaire).</p>`;
+            ['Réglage choisi sur la validation', 'λ (CM 3), seuil (CM 4)', 'k, profondeur']]),
+            card(`<b>Plan</b><ol style="margin:8px 0 0;padding-left:1.4em;line-height:1.8"><li><b>k plus proches voisins</b> : principe, définition, distances, mise à l’échelle, choix de k.</li><li><b>Arbres de décision (CART)</b> : principe, définition, critère de découpe, algorithme, régression, élagage.</li><li><b>Synthèse</b> : comparer les deux méthodes.</li></ol>`, '#fafafa'), 1.4);
         }}
     ]},
 
-    {title: 'Arbres de décision (CART)', minutes: 10, question: 'Couper l’espace par une suite de questions simples : une variable, un seuil.', steps: [
-      {title: 'Arbres de décision', free: true, prompt: '<b>CART</b> = <i>Classification And Regression Trees</i>, la méthode la plus répandue (CHAID et ID3 sont des alternatives). Classifieur et régresseur : mêmes principes, critères différents.',
+    /* ================= I. k plus proches voisins ================= */
+    {title: 'I.1 k-NN · Principe', minutes: 4, question: 'Prédire comme ses voisins.', steps: [
+      {title: 'Prédire comme ses voisins', free: true, prompt: 'On regarde les <b>k animaux connus les plus proches</b> et on prend leur classe majoritaire.',
         render(ctx) {
-          ctx.visual.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;max-width:760px;margin:0 auto">` +
-            card(`<b>Notations</b>${list(['On cherche à expliquer une variable \\(Y\\) par \\(p\\) variables explicatives \\(X_1,\\dots,X_p\\).', '\\(Y\\) peut avoir un nombre quelconque de modalités.', 'Les variables explicatives peuvent être qualitatives et/ou quantitatives.'])}`) +
-            card(`<b>Ici : discrimination binaire</b>${list(['\\(Y\\in\\{-1,1\\}\\) : chat ou chien.', 'Deux variables quantitatives : poids, pelage.', '\\(n\\) observations \\((X_1,Y_1),\\dots,(X_n,Y_n)\\), \\(X_i\\in\\mathbb R^2\\).'])}`) + `</div>` +
-            `<p style="text-align:center;margin:12px 0 0"><i>Approche par arbres :</i> trouver une <b>partition</b> de l’espace qui sépare au mieux les chats des chiens.</p>`;
-        }},
-      {title: 'Définition : arbre binaire', free: true, prompt: 'Un arbre de décision CART est :',
-        render(ctx) {
-          ctx.visual.innerHTML = card(list(['un algorithme de <b>moyennage local par partition</b> : moyenne en régression, vote majoritaire en discrimination ;', 'une méthode construisant la partition par <b>divisions successives</b> ;', 'utilisant des <b>hyperplans orthogonaux aux axes</b> de \\(\\mathbb R^p\\) ;', 'dépendant des données \\((X_i,Y_i)\\).'])) +
-            `<div style="margin-top:12px">${fig('cart-partitions.svg', 'Deux partitions du plan par des coupes parallèles aux axes', 'Deux partitions par des divisions parallèles aux axes.')}</div>`;
-        }},
-      {title: 'Une division à chaque étape', free: true, prompt: 'À chaque étape, la méthode cherche une nouvelle division : <b>une variable</b> et <b>un seuil de coupure</b>.',
-        render(ctx) {
-          ctx.visual.innerHTML = fig('cart-etapes.svg', 'Quatre étapes de découpage, la dernière coupe en gras') + `<div style="margin-top:14px">${fig('cart-arbre.svg', 'Le découpage du plan et l’arbre binaire correspondant', 'Le découpage du plan et l’arbre binaire correspondant.')}</div>`;
-        }},
-      {title: 'Des questions qui découpent', prompt: 'Un arbre de profondeur 2, appris sur nos 24 animaux. Un animal pèse <b>8 kg</b> avec un pelage de <b>2 cm</b>. Suivez les questions : chat ou chien ?',
-        render(ctx) {
-          const d = K.duo(ctx), l = K.half(d, 330), r = K.half(d, 260);
-          const sp = K.scatter({visual: l}, {pool: train, state: {k: 0, rings: false, lattice: true}, latticeKey: () => 't2', decision: (x1, x2) => (M.prob(T2, {x1, x2}) >= .5 ? 1 : 0)});
-          const f = sp.frame;
-          sp.set({extraLines: cutLines(f, cutsOf(T2)), marks: `<g transform="translate(${f.X(8)},${f.Y(2)}) scale(1.2)">${window.Animals.head('inconnu')}</g>`});
-          treeSvg(r, T2);
-          const dog = M.prob(T2, {x1: 8, x2: 2}) >= .5;
-          ctx.choices([
-            {text: 'Chat', right: !dog, why: dog ? 'Reprenez la première question, puis la seconde : on arrive dans une feuille « chien ».' : 'Les deux questions mènent à une feuille « chat ».'},
-            {text: 'Chien', right: dog, why: dog ? 'Les deux questions mènent à une feuille « chien ». Chaque feuille est un <b>rectangle</b> du plan : l’arbre découpe l’espace par des coupes <b>parallèles aux axes</b>.' : 'Reprenez la première question, puis la seconde : on arrive dans une feuille « chat ».'}]);
-        }},
+          const d = K.duo(ctx, 24), l = K.half(d, 340), r = K.half(d, 260);
+          knnFigure(l, {k: 3});
+          r.innerHTML = card(list(['Données connues : 2 chats, 2 chiens.', 'Nouvel animal <b>?</b> : 6 kg, pelage 3 cm.', 'Avec \\(k=3\\) : on garde les 3 plus proches (zone en pointillés) et on fait <b>voter</b>.', 'En régression, on prend la <b>moyenne</b> des voisins au lieu du vote.']));
+        }}
     ]},
-
-    {title: 'Choix des découpes', minutes: 15, question: 'Comment choisir les découpes ? Faut-il les stopper, et quand ?', steps: [
-      {title: 'Une question = une variable et un seuil', prompt: `À chaque nœud, CART choisit une variable \\(j\\) et un seuil \\(s\\). Combien de questions différentes peut-il essayer pour la <b>première</b> coupe de nos 24 animaux ?`,
+    {title: 'I.2 k-NN · Définition et algorithme', minutes: 7, question: 'Écrire la règle de décision.', steps: [
+      {title: 'Définition', free: true, prompt: 'Données d’apprentissage \\(\\mathcal D_n=\\{(X_1,Y_1),\\dots,(X_n,Y_n)\\}\\), \\(X_i\\in\\mathbb R^p\\). Une distance \\(d\\) sur \\(\\mathbb R^p\\). Un entier \\(k\\ge1\\).',
         render(ctx) {
-          ctx.visual.innerHTML = card(`<p style="margin:0 0 8px;text-align:center">\\(\\mathcal N_1(j,s)=\\{x\\in\\mathcal N : x_j\\le s\\}\\qquad\\mathcal N_2(j,s)=\\{x\\in\\mathcal N : x_j> s\\}\\)</p><p style="margin:0">\\(j\\) : <b>quelle variable</b> (poids ou pelage). \\(s\\) : <b>le seuil</b>, entre deux valeurs observées. Avec 24 animaux, il y a ${new Set(train.map(a => a.x1)).size} poids différents et ${new Set(train.map(a => a.x2)).size} pelages différents.</p>`);
-          ctx.choices([
-            {text: String(NCAND), right: true, why: `Un seuil entre deux valeurs voisines : ${new Set(train.map(a => a.x1)).size - 1} pour le poids, ${new Set(train.map(a => a.x2)).size - 1} pour le pelage. CART les <b>essaie toutes</b> et garde celle qui rend les deux groupes les plus purs.`},
-            {text: '2', why: '2 variables, mais pour chacune beaucoup de seuils possibles.'},
-            {text: '48', why: '24 animaux × 2 variables compte les valeurs, pas les seuils entre deux valeurs différentes.'}]);
+          ctx.visual.innerHTML = def('Voisinage', 'On note \\(\\mathcal V_k(x)\\) l’ensemble des indices des \\(k\\) observations les plus proches de \\(x\\) :\\[\\mathcal V_k(x)=\\{i_1,\\dots,i_k\\}\\quad\\text{avec}\\quad d(x,X_{i_1})\\le\\dots\\le d(x,X_{i_k})\\le d(x,X_j)\\ \\ \\forall j\\notin\\mathcal V_k(x)\\]') +
+            `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px">` +
+            def('Classification : vote majoritaire', '\\[\\hat y(x)=\\arg\\max_{c}\\ \\sum_{i\\in\\mathcal V_k(x)}\\mathbb 1\\{Y_i=c\\}\\]') +
+            def('Régression : moyenne locale', '\\[\\hat y(x)=\\frac1k\\sum_{i\\in\\mathcal V_k(x)}Y_i\\]') + `</div>`;
         }},
-      {title: 'Critère de découpe', free: true, prompt: 'La sélection du couple \\((j,s)\\) optimise un critère qui mesure l’<b>impureté</b> des deux nœuds fils. L’impureté \\(\\mathcal I\\) d’un nœud doit être <b>faible</b> quand le nœud est homogène, <b>élevée</b> quand il est hétérogène.',
+      {title: 'Algorithme', free: true, prompt: 'Le k-NN est un algorithme <b>paresseux</b> : l’entraînement ne fait que mémoriser, tout le calcul a lieu au moment de prédire.',
         render(ctx) {
-          ctx.visual.innerHTML = card(`<p style="margin:0 0 8px"><b>L’idée : gain d’impureté.</b> On choisit le couple \\((j,s)\\) qui maximise</p><p style="text-align:center;margin:0">\\[\\Delta(\\mathcal I)=\\mathbb P(\\mathcal N)\\,\\mathcal I(\\mathcal N)-\\Big(\\mathbb P(\\mathcal N_1)\\,\\mathcal I\\big(\\mathcal N_1(j,s)\\big)+\\mathbb P(\\mathcal N_2)\\,\\mathcal I\\big(\\mathcal N_2(j,s)\\big)\\Big)\\]</p><p style="margin:8px 0 0;color:${GREY}">\\(\\mathbb P(\\mathcal N)\\) : proportion d’observations dans le nœud \\(\\mathcal N\\).</p>`);
-        }},
-      {title: 'Piocher deux animaux', prompt: 'Un groupe de 10 animaux. On en tire deux au hasard (avec remise). L’<b>impureté de Gini</b> est la chance qu’ils soient d’<b>espèces différentes</b>. Pour quel mélange est-elle la plus grande ?',
-        render(ctx) {
-          const box = L.el('div'); ctx.visual.append(box);
-          const out = ctx.readout(), goal = ctx.goal('Trouvez le groupe le plus impur');
-          ctx.slider({label: 'chiens sur 10', values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], value: 2, onInput: n => {
-            const p = n / 10, g = 2 * p * (1 - p);
-            box.innerHTML = heads(n, 10 - n, 34) + `<p style="text-align:center;margin:10px 0 0">chien puis chat : ${fr(p, 1)} × ${fr(1 - p, 1)} &nbsp;+&nbsp; chat puis chien : ${fr(1 - p, 1)} × ${fr(p, 1)} &nbsp;=&nbsp; <b>${fr(g, 2)}</b></p>`;
-            out([['p (part de chiens)', fr(p, 1)], ['Gini = 2p(1 − p)', fr(g, 2)]]);
-            if (n === 5) goal.met('Moitié-moitié : Gini = 0,5, le maximum. Un groupe d’une seule espèce donne 0 : il est <b>pur</b>, on ne peut pas tirer deux espèces différentes.');
-          }});
-        },
-        details: String.raw`\[\mathcal I(\mathcal N)=2\,p(\mathcal N)\big(1-p(\mathcal N)\big)\]<p>\(p(\mathcal N)\) : part de chiens dans le nœud. 0 = pur, 0,5 = le plus mélangé.</p>`},
-      {title: 'Les 46 animaux', prompt: 'Cas de la discrimination : \\(\\mathcal I(\\mathcal N)=2\\,p(\\mathcal N)\\big(1-p(\\mathcal N)\\big)\\). Sur les 46 animaux, \\(\\mathcal I(\\mathcal N)=0{,}485\\). Deux découpes candidates : laquelle choisir ?',
-        render(ctx) {
-          ctx.visual.innerHTML = fig('cart-gini.svg', 'Deux découpes candidates : poids inférieur à 7 kg à gauche, pelage inférieur à 4,25 cm à droite', 'Gauche : poids &lt; 7 kg. Droite : pelage &lt; 4,25 cm.') +
-            `<div style="margin-top:10px">${table(['', '\\(\\mathcal I(\\mathcal N_1)\\)', '\\(\\mathcal I(\\mathcal N_2)\\)'], [['Gauche', '0,498', '0,305'], ['Droite', '0,266', '0,483']])}</div>`;
-          ctx.choices([
-            {text: 'La découpe de droite (pelage)', right: true, why: 'En pondérant par la taille des nœuds : \\(\\Delta(\\mathcal I)=0{,}054\\) à gauche, <b>0,092</b> à droite. On choisit la découpe de droite.'},
-            {text: 'La découpe de gauche (poids)', why: 'Ses deux fils restent très mélangés (0,498 et 0,305) : gain 0,054 seulement, contre 0,092 à droite.'},
-            {text: 'Celle qui a le plus petit \\(\\mathcal I(\\mathcal N_1)\\), sans calcul', why: 'Il faut pondérer les deux fils par leur proportion \\(\\mathbb P(\\mathcal N_k)\\) : c’est le gain qui décide.'}]);
-        }},
-      {title: 'Le gain d’une coupe', prompt: 'Un nœud de 10 animaux, 5 chiens et 5 chats (Gini 0,5). Deux coupes possibles. Laquelle choisir ?',
-        render(ctx) {
-          const side = (t, a, b) => card(`<b>${t}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">${card(heads(a[0], a[1], 26), '#fff')}${card(heads(b[0], b[1], 26), '#fff')}</div>`);
-          ctx.visual.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;max-width:700px;margin:0 auto">${side('Coupe A', [4, 1], [1, 4])}${side('Coupe B', [3, 3], [2, 2])}</div>`;
-          ctx.choices([
-            {text: 'Coupe B', why: 'Coupe B : (3 chiens, 3 chats) et (2, 2) sont encore moitié-moitié, Gini 0,5 de chaque côté. Gain = 0,5 − 0,5 = 0 : elle ne purifie rien.'},
-            {text: 'Coupe A', right: true, why: 'Coupe A : chaque côté a 4 animaux sur 5 d’une espèce, Gini = 2 × 0,8 × 0,2 = 0,32. Gain = 0,5 − (5/10 × 0,32 + 5/10 × 0,32) = <b>0,18</b>. Coupe B : gain 0. On garde la coupe au plus grand gain.'},
-            {text: 'Les deux se valent', why: 'Comparez les Gini des deux côtés : B reste moitié-moitié.'}]);
-        },
-        details: String.raw`\[\Delta=\mathcal I(\mathcal N)-\Big(\tfrac{n_1}{n}\,\mathcal I(\mathcal N_1)+\tfrac{n_2}{n}\,\mathcal I(\mathcal N_2)\Big)\]<p>Chaque côté pèse selon sa taille : un petit groupe pur compte moins qu’un grand.</p>`}
+          ctx.visual.innerHTML = cols(
+            algo('Entraînement', ['Stocker \\(\\mathcal D_n\\).', 'Stocker la moyenne et l’écart-type de chaque variable, pour standardiser les nouveaux points.']) +
+            `<div style="margin-top:12px">${algo('Prédiction pour un nouveau \\(x\\)', ['Calculer \\(d(x,X_i)\\) pour \\(i=1,\\dots,n\\).', 'Garder les \\(k\\) plus petites distances : \\(\\mathcal V_k(x)\\).', 'Renvoyer le vote majoritaire (ou la moyenne) des \\(Y_i\\), \\(i\\in\\mathcal V_k(x)\\).'])}</div>`,
+            def('Coût', 'Entraînement : rien.<br>Prédiction : \\(n\\) distances, soit \\(\\approx n\\times p\\) opérations, et toutes les données en mémoire.') +
+            `<div style="margin-top:12px">${def('En cas d’égalité', '\\(k\\) impair en binaire, ou départager par le plus proche.')}</div>`, 1.3);
+        }}
     ]},
-
-    {title: 'Cas de la régression', minutes: 5, question: 'Et si on prédit un nombre au lieu d’un oui/non ?', steps: [
-      {title: 'Prédire un poids', prompt: 'En régression, l’impureté naturelle d’un nœud est sa <b>variance</b> : \\(\\mathcal I(\\mathcal N)=\\frac1{|\\mathcal N|}\\sum_{i:X_i\\in\\mathcal N}(Y_i-\\bar Y_{\\mathcal N})^2\\). Poids de 14 chiens selon leur taille : trouvez le seuil qui <b>minimise</b> la somme des carrés des deux côtés.',
+    {title: 'I.3 k-NN · Distances', minutes: 8, question: 'Le voisinage dépend de la distance choisie.', steps: [
+      {title: 'Distances usuelles', free: true, prompt: 'Le « plus proche » n’a de sens qu’une fois la distance choisie. Le choix dépend de la nature des données.',
         render(ctx) {
-          const f = K.frame(ctx.visual, {x: [15, 80], y: [0, 48], w: 460, h: 260, xticks: 10, yticks: 10, xfmt: v => v, yfmt: v => v, xl: 'Taille (cm)', yl: 'Poids (kg)', label: 'Poids de 14 chiens selon leur taille', layers: ['m', 'p'], noclip: ['m', 'p']});
-          f.layer('p').innerHTML = DOGS.map(([x, y]) => `<circle cx="${f.X(x)}" cy="${f.Y(y)}" r="5" fill="${BLUE}" stroke="#fff"/>`).join('');
-          const out = ctx.readout(), goal = ctx.goal('Trouvez la coupe à la plus petite somme des carrés');
-          ctx.slider({label: 'seuil (cm)', values: CUTS, value: CUTS[4], format: v => fr(v, 1), onInput: s => {
-            const r = regSplit(s);
-            f.layer('m').innerHTML = `<line x1="${f.X(s)}" x2="${f.X(s)}" y1="${f.Y(0)}" y2="${f.Y(48)}" stroke="${RED}" stroke-width="2" stroke-dasharray="5 4"/>` +
-              `<line x1="${f.X(15)}" x2="${f.X(s)}" y1="${f.Y(r.ml)}" y2="${f.Y(r.ml)}" stroke="${RED}" stroke-width="3"/><line x1="${f.X(s)}" x2="${f.X(80)}" y1="${f.Y(r.mr)}" y2="${f.Y(r.mr)}" stroke="${RED}" stroke-width="3"/>`;
-            out([['Moyennes', `${fr(r.ml, 1)} kg | ${fr(r.mr, 1)} kg`], ['Somme des carrés', `${fr(r.sl, 1)} + ${fr(r.sr, 1)} = ${fr(r.sl + r.sr, 1)}`]]);
-            if (s === BEST_CUT) goal.met(`Seuil ${fr(s, 1)} cm : ${fr(r.sl + r.sr, 1)}, le minimum. Même idée qu’en classification, avec une autre impureté : la <b>variance</b> de chaque groupe. Une feuille prédit la moyenne de ses chiens : la prédiction est un <b>escalier</b>.`);
-          }});
-        },
-        details: String.raw`\[\sum_{x_i\in\mathcal N_1}(y_i-\bar y_1)^2+\sum_{x_i\in\mathcal N_2}(y_i-\bar y_2)^2\]<p>C’est la MSE du CM 1, calculée dans chaque groupe.</p>`}
-    ]},
-    {title: 'Biais, variance et élagage', minutes: 10, question: 'Construire l’arbre maximal ? Se donner un critère d’arrêt ? Ou construire un grand arbre et choisir un sous-arbre ?', steps: [
-      {title: 'L’arbre maximal', prompt: 'On découpe les nœuds jusqu’à ce qu’on ne puisse plus. Pourquoi cet arbre maximal a-t-il toujours 100 % sur les données d’apprentissage ?',
-        render(ctx) {
-          ctx.visual.innerHTML = fig('cart-etapes.svg', 'Quatre étapes de découpage');
-          ctx.choices([
-            {text: 'Chaque feuille finit par être pure', right: true, why: 'On coupe tant qu’un nœud mélange les classes : à la fin, chaque animal d’apprentissage est dans une feuille de sa propre classe (sauf deux animaux identiques d’espèces différentes). 100 % sur l’apprentissage ne dit rien sur de nouveaux animaux.'},
-            {text: 'Le Gini garantit la meilleure généralisation', why: 'Le Gini choisit les coupes sur l’apprentissage ; il ne voit pas de nouvelles données.'},
-            {text: 'L’arbre a vu les données de test', why: 'Non : seulement l’apprentissage. C’est justement pourquoi ce 100 % est trompeur.'}]);
-        }},
-      {title: 'Biais et variance', free: true, prompt: 'La profondeur régule le compromis biais/variance.',
-        render(ctx) {
-          ctx.visual.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;max-width:760px;margin:0 auto">` +
-            card(`<b>Peu de découpes</b> (arbre peu profond)<br>arbres stables, peu de variance… mais beaucoup de <b>biais</b>.`) +
-            card(`<b>Beaucoup de découpes</b> (arbre profond)<br>arbres instables, peu de biais… mais beaucoup de <b>variance</b>.`) + `</div>` +
-            `<div style="margin-top:12px">${card(`<b>Principe d’élagage</b> (<i>pruning</i>). Plutôt que de choisir « quand couper », on raisonne en 3 temps :<ol style="margin:8px 0 0;padding-left:1.3em;line-height:1.6"><li>on construit un arbre maximal (très profond) \\(\\mathcal T_{\\max}\\) ;</li><li>on sélectionne une suite d’arbres emboîtés : \\(\\mathcal T_{\\max}=\\mathcal T_0\\supset\\mathcal T_1\\supset\\dots\\supset\\mathcal T_K\\) ;</li><li>on sélectionne un arbre dans cette sous-suite.</li></ol>`)}</div>`;
-        }},
-      {title: 'Choisir la profondeur', prompt: 'Un arbre maximal a 100 % sur l’apprentissage. Dans ce code, qu’est-ce qui est choisi par validation croisée ?',
-        render(ctx) {
-          ctx.visual.innerHTML = code(`from sklearn.tree import DecisionTreeClassifier
-from sklearn.model_selection import GridSearchCV
-
-grille = {"max_depth": [1, 2, 3, 4, 5, 6, None]}
-recherche = GridSearchCV(DecisionTreeClassifier(random_state=0),
-                         grille, cv=5)
-recherche.fit(X_train, y_train)
-recherche.best_params_`);
-          ctx.choices([
-            {text: 'Les questions de l’arbre (variables et seuils)', why: 'Les questions sont apprises sur les données d’apprentissage, à chaque fit.'},
-            {text: 'La profondeur maximale', right: true, why: 'La profondeur est un <b>hyperparamètre</b>, comme k pour le k-NN ou λ au CM 3 : on la choisit sur la validation. Autre méthode, l’<b>élagage</b> : construire un grand arbre, puis couper les branches qui n’améliorent pas la validation (<code>ccp_alpha</code>).'},
-            {text: 'Le Gini', why: 'Le Gini mesure la pureté d’un groupe ; il sert à choisir les questions, il n’est pas réglé.'}]);
-        }},
-    ]},
-
-    {title: 'Distances à la main', minutes: 10, question: 'Qui est « le plus proche » ? Tout dépend de la façon de mesurer.', steps: [
-      {title: 'Pythagore entre deux animaux', prompt: 'L’inconnu <b>?</b> pèse 6 kg, pelage 3 cm. Le chat en haut à gauche : 4 kg, 5 cm. Quelle est leur distance ?',
-        render(ctx) {
-          const f = handPlot(ctx.visual, {labels: true}), c = HAND[0];
-          f.layer('l').innerHTML = `<line x1="${f.X(Q.x1)}" y1="${f.Y(Q.x2)}" x2="${f.X(c.x1)}" y2="${f.Y(c.x2)}" stroke="${RED}" stroke-width="2.5"/>` +
-            `<line x1="${f.X(c.x1)}" y1="${f.Y(Q.x2)}" x2="${f.X(Q.x1)}" y2="${f.Y(Q.x2)}" stroke="${BLUE}" stroke-width="2" stroke-dasharray="5 4"/><line x1="${f.X(c.x1)}" y1="${f.Y(Q.x2)}" x2="${f.X(c.x1)}" y2="${f.Y(c.x2)}" stroke="${BLUE}" stroke-width="2" stroke-dasharray="5 4"/>` +
-            `<text x="${(f.X(c.x1) + f.X(Q.x1)) / 2}" y="${f.Y(Q.x2) + 18}" text-anchor="middle" font-size="13" fill="${BLUE}">2 kg d’écart</text><text x="${f.X(c.x1) - 8}" y="${(f.Y(Q.x2) + f.Y(c.x2)) / 2}" text-anchor="end" font-size="13" fill="${BLUE}">2 cm</text>`;
-          ctx.choices([
-            {text: '8', why: '2² + 2² = 8, mais il manque la racine : la distance est √8.'},
-            {text: '≈ 2,83', right: true, why: 'Les deux écarts forment un triangle rectangle : d = √(2² + 2²) = √8 ≈ 2,83. C’est la distance <b>euclidienne</b>, « à vol d’oiseau ».'},
-            {text: '4', why: '2 + 2 = 4, c’est le trajet en suivant la grille (distance de Manhattan). On y revient dans deux diapos.'}]);
-        },
-        details: String.raw`\[d(x,x')=\sqrt{(x_1-x_1')^2+(x_2-x_2')^2}\]<p>Avec plus de variables, on ajoute un carré par variable sous la racine.</p>`},
-      {title: 'Faire voter les voisins', prompt: 'Distances de l’inconnu aux quatre animaux, ci-dessous. Que prédit le k-NN avec <b>k = 1</b> ?',
-        render(ctx) {
-          const dd = HAND.map(a => ({a, d: euc(a)})).sort((u, v) => u.d - v.d);
-          const left = K.duo(ctx), l = K.half(left, 300), r = K.half(left, 260);
-          handPlot(l, {labels: true});
-          r.innerHTML = table(['Animal', '(poids ; pelage)', 'distance'], dd.map(({a, d}) => [word(a.y), `(${a.x1} ; ${a.x2})`, fr(d, 2)]));
-          ctx.choices([
-            {text: 'Chat', why: 'Le chat (5 ; 4) est à 1,41, mais le chien (7 ; 2) aussi : il y a égalité.'},
-            {text: 'Égalité : il faut une règle pour départager', right: true, why: 'Deux voisins à 1,41 : un chat et un chien. Le logiciel départage selon l’ordre des données ; mieux vaut un k impair et des égalités rares. Avec <b>k = 3</b> : chat, chien, puis le chat (4 ; 5) à 2,83 → <b>chat</b>, 2 voix contre 1.'},
-            {text: 'Chien', why: 'Le chien (7 ; 2) est à 1,41, mais le chat (5 ; 4) aussi : il y a égalité.'}]);
-        }},
-      {title: 'À vol d’oiseau ou par les rues ?', prompt: 'En taxi à Nouakchott, on ne traverse pas les pâtés de maisons : on suit les rues. Quelle est la distance <b>de Manhattan</b> entre ? et le chat (4 ; 5) ?',
-        render(ctx) {
-          const f = handPlot(ctx.visual, {labels: true}), c = HAND[0];
-          f.layer('l').innerHTML = `<line x1="${f.X(Q.x1)}" y1="${f.Y(Q.x2)}" x2="${f.X(c.x1)}" y2="${f.Y(c.x2)}" stroke="${GREY}" stroke-width="2" stroke-dasharray="3 4"/>` +
-            `<path d="M${f.X(Q.x1)},${f.Y(Q.x2)}H${f.X(c.x1)}V${f.Y(c.x2)}" fill="none" stroke="${RED}" stroke-width="3"/>`;
-          ctx.choices([
-            {text: '2,83', why: 'C’est la distance euclidienne (en pointillés).'},
-            {text: '4', right: true, why: '|6 − 4| + |3 − 5| = 2 + 2 = 4 : on additionne les écarts, sans racine. Le classement des voisins peut changer avec la distance choisie : c’est un réglage, comme k.'},
-            {text: '2', why: '2 est un seul des deux écarts. Il faut additionner les deux.'}]);
-        },
-        details: String.raw`\[d_{\text{Manhattan}}(x,x')=|x_1-x_1'|+|x_2-x_2'|\]<p>Euclidienne : des mesures de même échelle. Manhattan : moins sensible à un seul grand écart. Les deux exigent des variables à la même échelle.</p>`},
-      {title: 'Quelle distance choisir ?', free: true, prompt: 'Euclidienne et Manhattan ne sont pas les seules. Le choix dépend des données.',
-        render(ctx) {
-          ctx.visual.innerHTML = table(['Distance', 'Formule', 'Pour…'], [
+          ctx.visual.innerHTML = cols(table(['Distance', 'Formule', 'Pour…'], [
             ['Euclidienne', '\\(\\sqrt{\\sum_j(x_j-x_j\')^2}\\)', 'des mesures de même échelle'],
             ['Manhattan', '\\(\\sum_j|x_j-x_j\'|\\)', 'un déplacement sur une grille, données creuses'],
             ['Minkowski', '\\(\\big(\\sum_j|x_j-x_j\'|^q\\big)^{1/q}\\)', 'généraliser les deux précédentes (\\(q=1,2\\))'],
@@ -281,42 +225,207 @@ recherche.best_params_`);
             ['Cosinus', '\\(1-\\dfrac{x^{\\top}x\'}{\\|x\\|\\,\\|x\'\\|}\\)', 'la direction plutôt que la taille, textes'],
             ['Hamming', 'nombre de positions différentes', 'des codes de même longueur'],
             ['Jaccard, Dice', 'à partir de \\(|A\\cap B|\\) et \\(|A\\cup B|\\)', 'des ensembles'],
-            ['Haversine', 'distance sur une sphère', 'des latitudes et longitudes']]) +
-            `<div style="margin-top:12px">${card('<b>Piège : la haute dimension.</b> Quand le nombre de variables augmente, les distances deviennent presque toutes semblables : le « plus proche » voisin n’est plus vraiment proche. Le k-NN y est fragile.', '#e3f3f0')}</div>`;
+            ['Haversine', 'distance sur une sphère', 'des latitudes et longitudes']]), '<div data-balls></div>', 2.2);
+          ballsPlot(ctx.visual.querySelector('[data-balls]'));
         }},
-      {title: 'En code', prompt: 'Le k-NN dans scikit-learn. Que fait <code>model.fit(X_train, y_train)</code> ?',
+      {title: 'Exemple à la main', free: true, prompt: 'Animaux connus (poids, pelage) : chat \\((4,5)\\), chat \\((5,4)\\), chien \\((9,3)\\), chien \\((7,2)\\). Nouvel animal \\(x=(6,3)\\).',
         render(ctx) {
-          ctx.visual.innerHTML = code(`from sklearn.neighbors import KNeighborsClassifier
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-
-model = make_pipeline(StandardScaler(),
-                      KNeighborsClassifier(n_neighbors=5))
-model.fit(X_train, y_train)
-model.predict(X_new)        # vote des 5 plus proches`);
+          const d = K.duo(ctx, 24), l = K.half(d, 340), r = K.half(d, 300);
+          knnFigure(l, {k: 3});
+          r.innerHTML = table(['Animal', 'Euclidienne'], HAND.map(a => [`${a.y ? 'chien' : 'chat'} (${a.x1} ; ${a.x2})`, `\\(\\sqrt{${(a.x1 - Q.x1) ** 2}+${(a.x2 - Q.x2) ** 2}}\\approx${fr(euc(a), 2)}\\)`])) +
+            `<div style="margin-top:12px">${card('\\(k=1\\) : égalité entre chat \\((5,4)\\) et chien \\((7,2)\\), tous deux à \\(1{,}41\\) : il faut une règle pour départager.<br>\\(k=3\\) : \\(1{,}41\\), \\(1{,}41\\), \\(2{,}83\\) → 2 chats, 1 chien : <b>chat</b>.')}</div>`;
+        }},
+      {title: 'Et avec Manhattan ?', prompt: 'Même exemple, distance de Manhattan \\(|x_1-x_1\'|+|x_2-x_2\'|\\). Que prédit le k-NN avec \\(k=3\\) ?',
+        render(ctx) {
+          const d = K.duo(ctx, 24), l = K.half(d, 340), r = K.half(d, 260);
+          knnFigure(l, {k: 3, metric: 'man'});
+          r.innerHTML = table(['Animal', 'Manhattan'], HAND.map(a => [`${a.y ? 'chien' : 'chat'} (${a.x1} ; ${a.x2})`, `${Math.abs(a.x1 - Q.x1)} + ${Math.abs(a.x2 - Q.x2)} = ${man(a)}`]));
           ctx.choices([
-            {text: 'Il calcule b et w, comme la régression logistique', why: 'Le k-NN n’a ni b ni w : aucun nombre n’est appris.'},
-            {text: 'Il calcule toutes les distances entre animaux', why: 'Les distances se calculent au moment de prédire, entre le nouvel animal et ceux qui sont gardés.'},
-            {text: 'Il garde les animaux (et la moyenne et l’écart-type pour l’échelle)', right: true, why: 'Entraîner un k-NN, c’est mémoriser. Tout le travail se fait à la prédiction : il faut garder les données, et prédire coûte plus cher quand il y en a beaucoup.'}]);
+            {text: 'Chien', right: true, why: 'Les 3 plus proches sont à 2, 2 et 3 : chat \\((5,4)\\), chien \\((7,2)\\), chien \\((9,3)\\). Vote : <b>chien</b>, alors que la distance euclidienne donnait chat. <b>La distance fait partie du modèle.</b> La boule de Manhattan est un losange.'},
+            {text: 'Chat', why: 'C’était la réponse avec la distance euclidienne. Ici le chat \\((4,5)\\) est à \\(2+2=4\\), plus loin que le chien \\((9,3)\\) à \\(3\\).'},
+            {text: 'Égalité', why: 'Avec \\(k=3\\) impair et deux classes, le vote ne peut pas être nul.'}]);
         }}
     ]},
-    {title: 'Le fil du cours', minutes: 0, steps: [
-      {title: 'Résumé', free: true, prompt: 'Avant de choisir : clarifier la <b>tâche</b> (classification ou régression), la <b>métrique</b> d’évaluation, et les <b>contraintes</b> (interprétabilité, coût).',
+    {title: 'I.4 k-NN · Choix de k', minutes: 5, question: 'k règle le compromis biais/variance.', steps: [
+      {title: 'Biais et variance', prompt: 'Pourquoi un k-NN à \\(k=1\\) a-t-il toujours 100 % sur les données d’apprentissage ?',
         render(ctx) {
-          ctx.visual.innerHTML = table(['Méthode', 'Tâche', 'Force', 'Limite'], [
-            ['CART', 'classification, régression', 'très interprétable', 'risque de surapprentissage'],
-            ['k-NN', 'classification, régression', 'simple, fondé sur les distances', 'fragile en haute dimension']]) +
-            `<p style="text-align:center;margin:12px 0 0">Séance suivante : l’<b>agrégation</b>. Un arbre seul est instable ; beaucoup d’arbres ensemble, beaucoup moins.</p>`;
+          const d = K.duo(ctx, 20);
+          [[1, 'k = 1 : la frontière suit chaque point. Peu de biais, <b>beaucoup de variance</b>.'], [15, 'k = 15 : frontière lisse. Peu de variance, <b>plus de biais</b>.']].forEach(([k, cap]) => {
+            const h = K.half(d, 240); h.style.maxWidth = '280px';
+            K.scatter({visual: h}, {pool: C.train, unitPx: 21, state: {k, rings: false, lattice: true}, latticeKey: () => 'cm5k' + k});
+            h.insertAdjacentHTML('beforeend', `<p style="text-align:center;margin:6px 0 0;font-size:15px">${cap}</p>`);
+          });
+          ctx.visual.insertAdjacentHTML('beforeend', `<div style="margin-top:16px">${card('<b>Choix de k</b> : par <b>validation croisée</b>, comme λ au CM 3. Jamais sur le test, jamais sur l’erreur d’apprentissage.', '#fafafa')}</div>`);
+          ctx.choices([
+            {text: 'Chaque point d’apprentissage est son propre plus proche voisin', right: true, why: 'Distance 0 : le point se prédit lui-même (sauf doublons de classes différentes). L’erreur d’apprentissage ne dit donc rien ; il faut une validation.'},
+            {text: 'Parce que k = 1 a le moins de biais possible', why: 'Peu de biais, oui, mais la raison du 100 % est plus simple : chaque point est à distance 0 de lui-même.'},
+            {text: 'Parce que les données sont standardisées', why: 'La standardisation ne change pas le fait qu’un point est à distance 0 de lui-même.'}]);
+        }}
+    ]},
+    {title: 'I.5 k-NN · Propriétés et code', minutes: 5, question: 'Quand l’utiliser, et comment.', steps: [
+      {title: 'Avantages et limites', free: true, prompt: 'Une méthode simple, fondée sur les distances, dont la qualité dépend de la géométrie des données.',
+        render(ctx) {
+          ctx.visual.innerHTML = bigTable(['Avantages', 'Limites'], [
+            ['aucun apprentissage, une seule idée', 'prédiction coûteuse : \\(n\\) distances'],
+            ['frontières de forme quelconque', 'toutes les données à garder'],
+            ['classification et régression', 'sensible aux unités et aux variables inutiles'],
+            ['un seul réglage : \\(k\\) (et la distance)', 'fragile en haute dimension']]) +
+            `<div style="margin-top:24px">${box('Piège : la haute dimension', '\\(n=1000\\) points, \\(k=10\\) : le cube des 10 voisins a pour côté \\(0{,}1\\) si \\(d=2\\), mais \\(0{,}955\\) si \\(d=100\\). Les voisins ne sont plus proches.', '#fafafa')}</div>`;
         }},
-      {title: 'CM 1 → CM 5', free: true, prompt: 'La même chaîne, cinq modèles.',
+      {title: 'En pratique', free: true, prompt: 'Standardisation et k-NN dans un même <code>Pipeline</code>.',
+        render(ctx) {
+          ctx.visual.innerHTML = code(`from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.model_selection import GridSearchCV
+
+modele = make_pipeline(StandardScaler(), KNeighborsClassifier(metric="euclidean"))
+grille = {"kneighborsclassifier__n_neighbors": [1, 3, 5, 7, 9, 15]}
+recherche = GridSearchCV(modele, grille, cv=5).fit(X_train, y_train)
+recherche.best_params_, recherche.score(X_test, y_test)`);
+        }}
+    ]},
+
+    /* ================= II. Arbres de décision (CART) ================= */
+    {title: 'II.1 Arbre · Principe', minutes: 5, question: 'Décider par une suite de questions.', steps: [
+      {title: 'Une suite de questions', free: true, prompt: 'Le k-NN garde toutes les données. Un arbre ne garde que des <b>questions</b> « variable &lt; seuil ? » ; chaque suite de réponses mène à une <b>feuille</b>.',
+        render(ctx) {
+          ctx.visual.innerHTML = cols(fig('cart-arbre.svg', 'Le découpage du plan et l’arbre binaire correspondant', 'Le découpage du plan et l’arbre binaire correspondant.'),
+            card(list(['Chaque question coupe le plan par une droite <b>parallèle à un axe</b>.', 'Chaque feuille est un <b>rectangle</b> du plan.', 'L’arbre est <b>appris à partir des données</b> : l’algorithme choisit les questions.'])) +
+            `<div style="margin-top:12px">${card('<b>À ne pas confondre</b> avec l’arbre de l’aide à la décision, dessiné à la main pour choisir une action : ici, l’arbre est <b>appris</b> pour <b>prédire</b>.', '#fafafa')}</div>`, 1.3);
+        }}
+    ]},
+    {title: 'II.2 Arbre · Définition', minutes: 6, question: 'Notations et définition de CART.', steps: [
+      {title: 'Notations', free: true, prompt: '<b>CART</b> = <i>Classification And Regression Trees</i> (Breiman et al., 1984), la méthode la plus répandue.',
+        render(ctx) {
+          const ul = items => `<ul style="margin:0;padding-left:1.2em">${items.map(t => `<li style="margin:6px 0">${t}</li>`).join('')}</ul>`;
+          ctx.visual.innerHTML = grid([
+            box('Cadre général', ul(['On explique \\(Y\\) par \\(p\\) variables \\(X_1,\\dots,X_p\\).', '\\(Y\\) peut avoir un nombre quelconque de modalités.', 'Les variables explicatives peuvent être qualitatives et/ou quantitatives.'])),
+            box('Ici : discrimination binaire', ul(['\\(Y\\in\\{-1,1\\}\\) : chat ou chien.', 'Deux variables quantitatives : poids, pelage.', '\\(n\\) observations \\((X_i,Y_i)\\), \\(X_i\\in\\mathbb R^2\\).']))], 320);
+        }},
+      {title: 'Définition : arbre binaire', free: true, prompt: 'Un arbre de décision CART est :',
+        render(ctx) {
+          ctx.visual.innerHTML = cols(card(list(['un algorithme de <b>moyennage local par partition</b> : moyenne en régression, vote majoritaire en discrimination ;', 'une méthode construisant la partition par <b>divisions successives</b> ;', 'utilisant des <b>hyperplans orthogonaux aux axes</b> de \\(\\mathbb R^p\\) ;', 'dépendant des données \\((X_i,Y_i)\\).'])) +
+            `<div style="margin-top:12px">${def('Prédiction', 'Les feuilles \\(R_1,\\dots,R_M\\) forment une partition de l’espace. Pour \\(x\\in R_m\\) : vote majoritaire (classification) ou moyenne (régression) des \\(Y_i\\) tels que \\(X_i\\in R_m\\).')}</div>`,
+            fig('cart-partitions.svg', 'Deux partitions du plan par des coupes parallèles aux axes', 'Deux partitions par des divisions parallèles aux axes.'), 1);
+        }}
+    ]},
+    {title: 'II.3 Arbre · Critère de découpe', minutes: 12, question: 'Comment choisir les découpes ?', steps: [
+      {title: 'Découper un nœud', free: true, prompt: 'À chaque étape, on cherche un couple \\((j,s)\\), une variable et un seuil, qui coupe un nœud \\(\\mathcal N\\) en deux nœuds fils :',
+        render(ctx) {
+          ctx.visual.innerHTML = def('Deux fils', '\\[\\mathcal N_1(j,s)=\\{X\\in\\mathcal N\\mid X_j\\le s\\}\\qquad\\mathcal N_2(j,s)=\\{X\\in\\mathcal N\\mid X_j>s\\}\\]') +
+            `<div style="margin-top:12px">${card(list(['\\(j\\in\\{1,\\dots,p\\}\\) : quelle variable.', '\\(s\\) : un seuil, pris au milieu de deux valeurs observées consécutives de \\(X_j\\) ; seuls ces seuils changent la partition. Une division est <b>admissible</b> si aucun des deux fils n’est vide.', 'Nombre de divisions admissibles : variable quantitative ou ordinale à \\(m\\) valeurs distinctes : \\(m-1\\) ; variable nominale à \\(m\\) modalités : \\(2^{m-1}-1\\).', 'La sélection de \\((j,s)\\) optimise un critère qui mesure l’<b>impureté</b> des deux fils.']))}</div>`;
+        }},
+      {title: 'Impureté', free: true, prompt: 'L’impureté d’un nœud est <b>faible</b> s’il est homogène, <b>élevée</b> s’il est mélangé. \\(p(\\mathcal N)\\) : proportion de la classe 1 dans \\(\\mathcal N\\).',
+        render(ctx) {
+          ctx.visual.innerHTML = cols('<div data-imp></div>', def('Gini', '\\[\\mathcal I(\\mathcal N)=2\\,p(\\mathcal N)\\big(1-p(\\mathcal N)\\big)\\]Chance que deux observations tirées au hasard soient de classes différentes.') + `<div style="margin-top:12px">${def('Entropie', '\\[\\mathcal H(\\mathcal N)=-p\\log_2p-(1-p)\\log_2(1-p)\\]Même allure : 0 si pur, maximum en \\(p=\\tfrac12\\).')}</div>`, 1);
+          impurityPlot(ctx.visual.querySelector('[data-imp]'));
+        }},
+      {title: 'Gain d’impureté', free: true, prompt: 'Une coupe est bonne si ses deux fils sont <b>plus purs</b> que le nœud, en tenant compte de leur taille.',
+        render(ctx) {
+          ctx.visual.innerHTML = box('Gain d’impureté', 'On choisit le couple \\((j,s)\\) qui <b>maximise</b>\\[\\Delta(\\mathcal I)=\\mathbb P(\\mathcal N)\\,\\mathcal I(\\mathcal N)-\\Big(\\mathbb P(\\mathcal N_1)\\,\\mathcal I(\\mathcal N_1)+\\mathbb P(\\mathcal N_2)\\,\\mathcal I(\\mathcal N_2)\\Big)\\]\\(\\mathbb P(\\mathcal N)\\) : proportion des observations dans le nœud \\(\\mathcal N\\).');
+        }},
+      {title: 'Exemple : calcul d’un gain', free: true, prompt: 'Un nœud de 10 animaux, 5 chiens et 5 chats. Deux coupes candidates. On prend \\(\\mathbb P(\\mathcal N)=1\\).',
+        render(ctx) {
+          ctx.visual.innerHTML = bigTable(['', 'Fils 1', 'Fils 2', 'Gini de chaque fils', 'Gain \\(\\Delta\\)'], [
+            ['<b>Coupe A</b>', '4 chiens, 1 chat', '1 chien, 4 chats', '\\(2\\times0{,}8\\times0{,}2=0{,}32\\)', '\\(0{,}5-0{,}32=\\mathbf{0{,}18}\\)'],
+            ['<b>Coupe B</b>', '3 chiens, 3 chats', '2 chiens, 2 chats', '\\(2\\times0{,}5\\times0{,}5=0{,}5\\)', '\\(0{,}5-0{,}5=0\\)']]) +
+            `<div style="margin-top:24px">${grid([
+              box('Nœud de départ', 'Gini \\(=0{,}5\\). Chaque fils pèse \\(\\tfrac5{10}\\).'),
+              box('Conclusion', 'On garde la <b>coupe A</b>. La coupe B ne purifie rien : ses fils sont aussi mélangés que le nœud.', '#e3f3f0')], 300)}</div>`;
+        }},
+      {title: 'Exemple : les 46 animaux', prompt: 'Sur les 46 animaux, \\(\\mathcal I(\\mathcal N)=0{,}485\\). Deux découpes candidates, gauche : poids &lt; 7 kg ; droite : pelage &lt; 4,25 cm. Laquelle choisir ?',
+        render(ctx) {
+          ctx.visual.innerHTML = cols(fig('cart-gini.svg', 'Deux découpes candidates : poids inférieur à 7 kg à gauche, pelage inférieur à 4,25 cm à droite'),
+            table(['', '\\(\\mathcal I(\\mathcal N_1)\\)', '\\(\\mathcal I(\\mathcal N_2)\\)'], [['Gauche', '0,498', '0,305'], ['Droite', '0,266', '0,483']]), 1.4);
+          ctx.choices([
+            {text: 'La découpe de droite (pelage)', right: true, why: 'En pondérant chaque fils par sa proportion : \\(\\Delta(\\mathcal I)=0{,}054\\) à gauche, <b>0,092</b> à droite. On choisit la découpe de droite.'},
+            {text: 'La découpe de gauche (poids)', why: 'Ses deux fils restent très mélangés (0,498 et 0,305) : gain 0,054 seulement, contre 0,092 à droite.'},
+            {text: 'Celle qui a le plus petit \\(\\mathcal I(\\mathcal N_1)\\)', why: 'Il faut pondérer les deux fils par leur proportion \\(\\mathbb P(\\mathcal N_k)\\) : c’est le gain qui décide.'}]);
+        }}
+    ]},
+    {title: 'II.4 Arbre · Algorithme', minutes: 5, question: 'Construire l’arbre de proche en proche.', steps: [
+      {title: 'Construction gloutonne', free: true, prompt: 'De la racine vers les feuilles, <b>récursivement</b>, sans revenir en arrière.',
+        render(ctx) {
+          ctx.visual.innerHTML = box('Construire(\\(\\mathcal N\\))', `<ol style="margin:0;padding-left:1.4em">${[
+            'Si un critère d’arrêt est atteint (nœud pur, profondeur maximale, trop peu d’observations) : \\(\\mathcal N\\) devient une <b>feuille</b>.',
+            'Sinon, pour chaque variable \\(j\\) et chaque seuil candidat \\(s\\) : calculer \\(\\Delta(\\mathcal I)\\).',
+            'Garder le couple \\((j^*,s^*)\\) de plus grand gain.',
+            'Construire(\\(\\mathcal N_1(j^*,s^*)\\)) puis Construire(\\(\\mathcal N_2(j^*,s^*)\\)).'].map(t => `<li style="margin:10px 0">${t}</li>`).join('')}</ol>`, '#fafafa') +
+            `<div style="margin-top:24px">${box('', '<b>Glouton</b> : le meilleur arbre est trop coûteux à chercher (NP-difficile) ; on prend la meilleure coupe sur le moment.')}</div>`;
+        }},
+      {title: 'Une division à chaque étape', free: true, prompt: 'Sur nos données : chaque étape ajoute une coupe parallèle à un axe, et l’arbre grandit d’un niveau.',
+        render(ctx) {
+          ctx.visual.innerHTML = `<figure style="margin:0 auto;max-width:980px"><img src="assets/lecture3/cart-etapes.svg" alt="Quatre étapes de découpage, la dernière coupe en gras" style="display:block;width:100%;height:auto;max-height:min(62vh,560px);object-fit:contain"><figcaption style="text-align:center;color:${GREY};font-size:15px;margin-top:10px">Quatre étapes de découpage : à chaque étape, une nouvelle coupe (en gras), donc une variable et un seuil \\(s_1, s_2, s_3, s_4\\).</figcaption></figure>`;
+        }}
+    ]},
+    {title: 'II.5 Arbre · Cas de la régression', minutes: 5, question: 'Prédire un nombre.', steps: [
+      {title: 'L’impureté devient la variance', free: true, prompt: 'L’impureté est la <b>variance</b> ; une feuille prédit la <b>moyenne</b>.',
+        render(ctx) {
+          ctx.visual.innerHTML = cols(
+            def('Impureté', '\\[\\mathcal I(\\mathcal N)=\\frac1{|\\mathcal N|}\\sum_{i:X_i\\in\\mathcal N}\\big(Y_i-\\bar Y_{\\mathcal N}\\big)^2\\]') +
+            `<div style="margin-top:12px">${def('Découpe', 'On choisit \\((j,s)\\) qui <b>minimise</b>\\[\\sum_{X_i\\in\\mathcal N_1}\\big(Y_i-\\bar Y_1\\big)^2+\\sum_{X_i\\in\\mathcal N_2}\\big(Y_i-\\bar Y_2\\big)^2\\]La MSE du CM 1, dans chaque fils.')}</div>`,
+            fig('cart-regression.svg', 'Deux seuils candidats sur 14 chiens, avec la somme des carrés de chaque côté', 'Poids de 14 chiens selon leur taille. Gauche : 5,5 + 1 186,7 = 1 192,2. Droite : 12,7 + 237,5 = 250,2 : on choisit le seuil de droite.'), 1);
+        }}
+    ]},
+    {title: 'II.6 Arbre · Profondeur et élagage', minutes: 8, question: 'Quand arrêter de couper ?', steps: [
+      {title: 'L’arbre maximal', prompt: 'Pourquoi l’arbre maximal a-t-il toujours 100 % sur les données d’apprentissage ?',
+        render(ctx) {
+          ctx.visual.innerHTML = box('Comment construire un bon arbre ? Trois options', `<ol style="margin:0;padding-left:1.4em">${['Construire l’<b>arbre maximal</b> : découper jusqu’à ne plus pouvoir.', 'Se donner un <b>critère d’arrêt</b> : profondeur maximale, effectif minimal par feuille.', 'Construire un grand arbre, puis en choisir un <b>sous-arbre</b> (élagage).'].map(t => `<li style="margin:12px 0">${t}</li>`).join('')}</ol>`);
+          ctx.choices([
+            {text: 'Chaque feuille finit par être pure', right: true, why: 'On coupe tant qu’un nœud mélange les classes : chaque observation d’apprentissage finit dans une feuille de sa classe (sauf doublons de classes différentes). Comme pour le 1-NN, ce 100 % ne dit rien sur de nouvelles données.'},
+            {text: 'Le Gini garantit la meilleure généralisation', why: 'Le Gini choisit les coupes sur l’apprentissage ; il ne voit pas de nouvelles données.'},
+            {text: 'L’arbre a vu les données de test', why: 'Non : seulement l’apprentissage. C’est pourquoi ce 100 % est trompeur.'}]);
+        }},
+      {title: 'Biais, variance, élagage', free: true, prompt: 'La profondeur régule le compromis biais/variance, comme \\(k\\) pour le k-NN.',
+        render(ctx) {
+          ctx.visual.innerHTML = cols('<div data-depth></div>', box('Élagage (<i>pruning</i>), en 3 temps', `<ol style="margin:0;padding-left:1.4em">${['Construire un arbre maximal \\(\\mathcal T_{\\max}\\).', 'Extraire une suite d’arbres emboîtés \\(\\mathcal T_{\\max}=\\mathcal T_0\\supset\\mathcal T_1\\supset\\dots\\supset\\mathcal T_K\\) (racine seule).', 'Choisir un arbre de cette suite par <b>validation croisée</b>.'].map(t => `<li style="margin:8px 0">${t}</li>`).join('')}</ol>`, '#fafafa'), 1.2);
+          depthPlot(ctx.visual.querySelector('[data-depth]'));
+        }},
+      {title: 'En pratique', free: true, prompt: 'La profondeur maximale se choisit par validation croisée.',
+        render(ctx) {
+          ctx.visual.innerHTML = code(`from sklearn.tree import DecisionTreeClassifier
+from sklearn.model_selection import GridSearchCV
+
+arbre = DecisionTreeClassifier(criterion="gini", random_state=0)
+grille = {"max_depth": [1, 2, 3, 4, 5, 6, None]}
+recherche = GridSearchCV(arbre, grille, cv=5).fit(X_train, y_train)
+recherche.best_params_, recherche.score(X_test, y_test)`) +
+            `<p style="text-align:center;margin:12px 0 0">Pas de <code>StandardScaler</code> : un seuil ne dépend pas de l’unité.</p>`;
+        }}
+    ]},
+    {title: 'II.7 Arbre · Avantages et limites', minutes: 3, question: 'Quand l’utiliser.', steps: [
+      {title: 'Avantages et limites', free: true, prompt: 'Une méthode très interprétable, mais instable.',
+        render(ctx) {
+          ctx.visual.innerHTML = bigTable(['Avantages', 'Limites'], [
+            ['se lit comme une suite de règles', 'frontières en escalier, parallèles aux axes'],
+            ['pas de mise à l’échelle', 'surapprentissage si trop profond'],
+            ['variables qualitatives et quantitatives', '<b>instable</b> : un point en moins peut changer tout l’arbre'],
+            ['prédiction rapide', 'coupes gloutonnes : pas l’arbre optimal']]);
+        }}
+    ]},
+
+    /* ================= III. Synthèse ================= */
+    {title: 'III. Synthèse', minutes: 5, question: 'Comparer les deux méthodes.', steps: [
+      {title: 'k-NN et CART', free: true, prompt: 'Avant de choisir : clarifier la <b>tâche</b> (classification ou régression), la <b>métrique</b> d’évaluation, et les <b>contraintes</b> (interprétabilité, coût).',
+        render(ctx) {
+          ctx.visual.innerHTML = table(['', 'k-NN', 'CART'], [
+            ['Idée', 'ressembler à ses voisins', 'répondre à une suite de questions'],
+            ['Entraînement', 'mémoriser les données', 'coupes gloutonnes (gain de Gini ou de variance)'],
+            ['Prédiction', 'vote ou moyenne des \\(k\\) voisins', 'vote ou moyenne de la feuille'],
+            ['Hyperparamètre', '\\(k\\) (et la distance)', 'profondeur, ou élagage'],
+            ['Mise à l’échelle', 'indispensable', 'inutile'],
+            ['Force', 'simple, frontières quelconques', 'très interprétable'],
+            ['Limite', 'coût de prédiction, haute dimension', 'instabilité, surapprentissage']]);
+        }},
+      {title: 'CM 1 → CM 5', free: true, prompt: 'La même démarche, cinq modèles. TD 6 : arbres et distances à la main, puis k-NN contre arbre en code.',
         render(ctx) {
           ctx.visual.innerHTML = table(['', 'Modèle', 'Ce qu’on réduit', 'Entraînement', 'Choisi sur la validation'], [
             ['CM 1', 'droite b + wx', 'MSE', 'formule', '—'],
             ['CM 2', 'plusieurs variables', 'MSE', 'formule', 'variables, préparation'],
             ['CM 3', 'linéaire + pénalité', 'MSE + λ‖w‖²', 'formule ou itératif', 'degré, λ'],
             ['CM 4', 'σ(b + wᵀx)', 'log-loss', 'descente de gradient', 'seuil'],
-            ['CM 5', 'k-NN, arbre', 'Gini, variance (arbre)', 'mémoriser ; coupes gloutonnes', 'k, profondeur']]) +
-            `<p style="text-align:center;margin:10px 0 0"><a href="./#cm05">Notes du cours</a></p>`;
+            ['CM 5', 'k-NN, arbre', 'Gini, variance (arbre)', 'mémoriser ; coupes gloutonnes', 'k, profondeur']]);
         }}
     ]}
   ];

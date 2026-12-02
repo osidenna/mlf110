@@ -418,3 +418,11 @@ body.presenting .lab-prompt { font-size: 23px; }
 .lab-fit .lab-side .lab-feedback, .lab-fit .lab-side .lab-deep { margin-top: 22px; }
 body.presenting .lab-prompt { line-height: 1.6; margin-bottom: 36px; }
 @media (max-width: 600px) { .lab-screen { padding-top: 26px; } .lab-prompt { margin-bottom: 22px; } .lab-choice { padding: 14px 16px; } }
+
+/* CM 5 et suivants : « Pour aller plus loin » replié dans la colonne des réponses. */
+.lab-fit #lab[data-fit-deep='side'] .lab-side .lab-deep > b { cursor: pointer; display: block; }
+.lab-fit #lab[data-fit-deep='side'] .lab-side .lab-deep > b::after { content: ' ▾'; }
+.lab-fit #lab[data-fit-deep='side'] .lab-side .lab-deep.is-folded > b::after { content: ' ▸'; }
+.lab-fit #lab[data-fit-deep='side'] .lab-side .lab-deep.is-folded > :not(b:first-child) { display: none; }
+.lab-fit #lab[data-fit-deep='side'] .lab-side .lab-deep.is-folded { padding-top: 10px; padding-bottom: 10px; }
+.lab-fit #lab[data-fit-deep='side'] .lab-side .lab-chapter-summary { margin-top: 14px; }

@@ -13,7 +13,7 @@
       const narrow = innerWidth < NARROW;
       document.body.classList.toggle('lab-fit-off', narrow);
       if (narrow) { sheet.style.width = ''; sheet.style.transform = ''; return; }
-      const availW = Math.max(1, screen.clientWidth), availH = Math.max(1, screen.clientHeight - 24);
+      const availW = Math.max(1, screen.clientWidth), availH = Math.max(1, screen.clientHeight - sheet.offsetTop - 16);   // tient compte du décalage haut (CSS)
       sheet.style.width = Math.min(MAXW, availW) + 'px';
       // Resize the picture first. Text and controls keep their normal size whenever possible.
       const headH = sheet.querySelector('.lab-sheet-head')?.offsetHeight || 0;
@@ -27,6 +27,7 @@
     new MutationObserver(queue).observe(screen, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'open']});
     const resize = new ResizeObserver(queue); resize.observe(screen);
     addEventListener('resize', queue);
+    screen.addEventListener('load', queue, true);   // une image chargée après coup change la hauteur
     document.fonts?.ready.then(queue);
     function refresh({visual, controls, extra, feedback}) {
       sideObserver?.disconnect();
@@ -44,7 +45,19 @@
       work.append(main, side);
       if (!visual.children.length && !visual.textContent.trim()) work.classList.add('no-visual');
       work.dataset.layout = screen.dataset.layout || 'below';
-      sheet.append(head, work, ...kids.filter(n => n.matches('.lab-deep, .lab-chapter-summary')));
+      // data-fit-deep="side" : « Pour aller plus loin » et « À retenir » rejoignent la colonne des réponses,
+      // pour que la diapositive garde sa hauteur après une réponse.
+      const after = kids.filter(n => n.matches('.lab-deep, .lab-chapter-summary'));
+      sheet.append(head, work);
+      if (root.dataset.fitDeep === 'side' && !work.classList.contains('no-visual')) {
+        side.append(...after);
+        // Repliable : une ligne tant qu'on ne l'ouvre pas.
+        side.querySelectorAll('.lab-deep').forEach(d => {
+          d.classList.add('is-folded');
+          const b = d.querySelector(':scope > b');
+          if (b) { b.setAttribute('role', 'button'); b.tabIndex = 0; const t = () => d.classList.toggle('is-folded'); b.addEventListener('click', t); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t(); } }); }
+        });
+      } else sheet.append(...after);
       screen.replaceChildren(sheet);
       const arrange = () => {
         const buttons = [...side.querySelectorAll('.lab-choices > button')];
