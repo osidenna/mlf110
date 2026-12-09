@@ -69,6 +69,30 @@
   }
 
 
+  /* ---------- Vote d'AdaBoost : les souches s'additionnent (AdaBoost réel sur les 11 points de la figure « Vote »).
+     Tour 1 : x > 0,455 → bleu, ε = 1/11, α = ½ ln 10 ≈ 1,15 ; tour 2 : x > 0,59, ε = 0,05, α = ½ ln 19 ≈ 1,47 ;
+     tour 3 : y < 0,375, ε ≈ 0,026, α ≈ 1,81. F = Σ α h ; bleu si F > 0 : 0 erreur après 3 tours. ---------- */
+  const ADA_PTS = [[.1, .4, -1], [.15, .61, -1], [.2, .59, -1], [.35, .82, -1], [.44, .62, -1], [.58, .8, -1], [.47, .15, 1], [.6, .05, 1], [.7, .35, 1], [.85, .3, 1], [.9, .56, 1]];
+  const ADA_STUMPS = [{f: (x, y) => x > .455, rule: 'x > 0,455 → bleu', a: 1.151, eps: '1/11'}, {f: (x, y) => x > .59, rule: 'x > 0,59 → bleu', a: 1.472, eps: '0,05'}, {f: (x, y) => y < .375, rule: 'y < 0,375 → bleu', a: 1.805, eps: '0,026'}];
+  function adaPanel(sign, label, sub) {
+    const W = 150, H = 132, N = 30, cw = W / N, ch = H / N;
+    let g = '';
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const x = (i + .5) / N, y = .9 * (1 - (j + .5) / N);
+      g += `<rect x="${(i * cw).toFixed(2)}" y="${(j * ch).toFixed(2)}" width="${(cw + .3).toFixed(2)}" height="${(ch + .3).toFixed(2)}" fill="${sign(x, y) > 0 ? '#b8c3ee' : '#ecc0b8'}"/>`;
+    }
+    ADA_PTS.forEach(([x, y, c]) => (g += `<circle cx="${(x * W).toFixed(1)}" cy="${((1 - y / .9) * H).toFixed(1)}" r="5" fill="${c > 0 ? '#4b5fc4' : '#b3263a'}" stroke="#fff" stroke-width="1"/>`));
+    return `<figure style="margin:0;text-align:center;flex:0 0 auto"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${label}" style="border:1px solid #cfd4dc;border-radius:6px;display:block">${g}</svg><figcaption style="font-size:14px;line-height:1.35;margin-top:6px">${label}<br><span style="color:${GREY}">${sub}</span></figcaption></figure>`;
+  }
+  function adaSumViz() {
+    const op = t => `<div style="font-size:28px;font-weight:700;color:${GREY};align-self:center;padding-bottom:40px">${t}</div>`;
+    const F = (x, y) => ADA_STUMPS.reduce((a, s) => a + s.a * (s.f(x, y) ? 1 : -1), 0);
+    return `<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:flex-start">` +
+      ADA_STUMPS.map((s, k) => adaPanel((x, y) => (s.f(x, y) ? 1 : -1), `${fr(s.a, 2)} × <b>h<sub>${k + 1}</sub></b>`, `${s.rule}<br>ε = ${s.eps}`)).join(op('+')) + op('=') +
+      adaPanel(F, '<b>vote : signe de F</b>', '0 erreur sur 11 points') + '</div>';
+  }
+  const fr = (v, d) => Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d});
+
   /* ---------- Animation du bootstrap : 10 observations, tirages avec remise déterministes (graine fixe). ---------- */
   function rng(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const BOOT_N = 10, BOOT_SAMPLES = [23, 37, 58, 11, 41, 64].map(seed => { const r = rng(seed); return Array.from({length: BOOT_N}, () => 1 + Math.floor(r() * BOOT_N)); });
@@ -257,8 +281,6 @@
     {title: 'Parallèles homogènes', minutes: 24, question: 'Bagging et forêts aléatoires.', steps: [
       slide('Parallèles homogènes : Bagging', () => block('Définition', 'Le <b>bagging</b> consiste à construire plusieurs estimateurs \\(g_1,\\dots,g_B\\) en entraînant le même algorithme sur des <b>échantillons bootstrap</b> du jeu de données, puis à agréger leurs prédictions.') +
         fig('bagging.png', 'Bagging : échantillons bootstrap des données d’entraînement, un modèle de base par échantillon, puis agrégation des prédictions', 36)),
-      slide('Pourquoi le bagging fonctionne ? (biais–variance)', () => block('Cadre (régression)', 'On observe \\(Y=m(X)+\\varepsilon\\) et on construit un estimateur \\(\\hat m\\). Le bagging forme \\(B\\) versions \\(\\hat m_1,\\dots,\\hat m_B\\) et\\[\\hat m_{\\text{bag}}(x)=\\frac1B\\sum_{k=1}^{B}\\hat m_k(x).\\]') +
-        block('Attention', 'Sous des hypothèses standard,\\[\\operatorname{Var}\\big(\\hat m_{\\text{bag}}(x)\\big)\\approx\\rho\\,\\sigma^2(x)+\\frac{1-\\rho}{B}\\,\\sigma^2(x),\\]où \\(\\rho\\) mesure la <b>corrélation</b> entre les erreurs des estimateurs.', 'warn')),
       slide('Échantillonnage bootstrap : comment on construit les g_k ?', () => block('Bootstrap', 'À partir de l’échantillon d’apprentissage \\(\\mathcal D=\\{(X_i,Y_i)\\}_{i=1}^{n}\\), on génère \\(B\\) jeux bootstrap \\(\\mathcal D_1,\\dots,\\mathcal D_B\\) en tirant <b>avec remise</b> \\(n\\) observations parmi \\(\\mathcal D\\).') +
         block('Procédure Bagging', ol(['Pour \\(k=1,\\dots,B\\) : tirer \\(\\mathcal D_k\\) par bootstrap', 'Entraîner \\(g_k\\) sur \\(\\mathcal D_k\\)', 'Agréger : \\(\\hat g(x)=\\frac1B\\sum_{k=1}^{B}g_k(x)\\)'])) +
         block('À retenir', 'Le bootstrap crée de la <b>diversité</b> : les modèles voient des données légèrement différentes ⇒ erreurs moins corrélées.', 'keep')),
@@ -274,9 +296,18 @@
       slide('From decision trees to decision forests', () => big(`<p style="margin:0 0 8px">Un <b>Random Forest (RF)</b> est un ensemble d’arbres de décision (DT), chacun étant « randomisé ».</p>` +
         ul(['Collection de \\(L\\) arbres de décision \\(\\{h_k=h(\\mathbf x,\\theta_k),\\ k=1,\\dots,L\\}\\)', 'Les \\(\\{\\theta_k\\}\\) sont des vecteurs aléatoires i.i.d. (indépendants et identiquement distribués)'])) +
         fig('foret.png', 'Plusieurs arbres de décision construits à partir du jeu d’entraînement et de vecteurs aléatoires θ1, θ2, …, θL', 30)),
-      slide('Random Forest : le vote', () => fig('foret-vote.png', 'Une nouvelle instance x parcourt chaque arbre ; les votes des arbres donnent ŷ = argmax sur les classes de la somme des indicatrices h_k(x) = λ', 42),
+      slide('Que contient θₖ ? Un exemple', () => big(`<p style="margin:0 0 10px">\\(\\theta_k\\) = <b>tout le hasard utilisé pour construire l’arbre \\(k\\)</b> : quelles lignes il voit (bootstrap) et quelles variables il a le droit de tester à chaque nœud.</p>`) +
+        `<p style="margin:0 0 8px;font-size:16px">Exemple : 5 observations (lignes 1 à 5), 4 variables : <i>taille, poids, âge, couleur</i> ; 2 variables tirées par nœud.</p>` +
+        table(['Arbre', 'Lignes tirées (bootstrap)', 'Variables permises à la racine', 'Racine choisie'], [
+          ['\\(h_1\\) avec \\(\\theta_1\\)', '2, 5, 5, 1, 3', 'taille, âge', 'taille ≤ 40'],
+          ['\\(h_2\\) avec \\(\\theta_2\\)', '4, 4, 2, 3, 1', 'poids, couleur', 'poids ≤ 12'],
+          ['\\(h_3\\) avec \\(\\theta_3\\)', '1, 3, 3, 5, 2', 'âge, poids', 'âge ≤ 6']]) +
+        `<div style="margin-top:14px">${block('', 'Même algorithme, mêmes données de départ, mais des \\(\\theta_k\\) différents ⇒ des arbres différents ⇒ des erreurs peu corrélées. « i.i.d. » : chaque arbre tire son \\(\\theta_k\\) avec le même dé, indépendamment des autres.', 'keep')}</div>`),
+      slide('Random Forest : le vote', () => cols(fig('foret-vote.png', 'Une nouvelle instance x parcourt chaque arbre ; les votes des arbres donnent ŷ = argmax sur les classes de la somme des indicatrices h_k(x) = λ', 40),
+        block('Lire la formule', ul(['\\(\\lambda_i\\) = une <b>classe possible</b> (ici : rouge ou bleu). Rien à voir avec le \\(\\lambda\\) de Ridge ou de XGBoost.', '\\(I(h_k(\\mathbf x)=\\lambda_i)\\) vaut 1 si l’arbre \\(k\\) vote pour la classe \\(\\lambda_i\\), 0 sinon.', 'La somme compte donc les <b>voix</b> de chaque classe ; \\(\\arg\\max\\) garde la classe qui en a le plus.'])) +
+        block('Exemple', '5 arbres votent rouge, rouge, bleu, rouge, bleu.<br>Rouge : 3 voix ; bleu : 2 voix ⇒ \\(\\hat y=\\) <b>rouge</b>.', 'keep'), 1.3, 1),
         'Chaque arbre attribue un vote unitaire à la classe la plus populaire pour l’entrée \\(\\mathbf x\\).'),
-      quiz('Random Forest : le tirage', () => big(ul(['Problème : on ne contrôle pas la taille de \\(\\mathcal D_k\\)', 'Solution : tirer aléatoirement \\(p\\) instances de \\(\\mathcal D\\), avec \\(p<n\\)', 'Problème : la diversité est inversement proportionnelle à \\(p\\)', 'Solution : tirer aléatoirement <b>avec remise</b> \\(p\\) instances de \\(\\mathcal D\\)'])) +
+      quiz('Random Forest : le tirage', () => big(ul(['Problème : on ne contrôle pas la taille de \\(\\mathcal D_k\\)', 'Solution : tirer aléatoirement \\(p\\) instances de \\(\\mathcal D\\), avec \\(p&lt;n\\)', 'Problème : la diversité est inversement proportionnelle à \\(p\\)', 'Solution : tirer aléatoirement <b>avec remise</b> \\(p\\) instances de \\(\\mathcal D\\)'])) +
         `<div style="margin-top:14px">${fig('foret-tirage.png', 'Tirage avec remise de p instances de D vers D_k', 26)}</div>`, 'Une forêt aléatoire, c’est du bagging d’arbres <b>plus</b>…', [
         {text: 'des arbres moins profonds', why: 'Non : les arbres d’une forêt sont en général profonds (instables) ; c’est la moyenne qui réduit leur variance.'},
         {text: 'un vote pondéré par la qualité de chaque arbre', why: 'Ça ressemble à AdaBoost. Dans une forêt, chaque arbre a <b>une voix</b>.'},
@@ -294,7 +325,9 @@
         'La différence avec le bagging est que les \\(\\mathcal D_k\\) sont construits de manière à se concentrer sur les erreurs de \\(h_{k-1}\\)'])) +
         `<div style="margin-top:12px">${fig('boosting-intro.png', 'Deux apprenants faibles à 33 % d’erreur combinés en un apprenant fort à 0 % d’erreur', 22)}</div>`),
       ...ITER.map(([a, b], i) => slide(`Illustration du boosting : itération ${i + 1}`, () => cols(fig(`boosting-${i + 1}.png`, `Itération ${i + 1} du boosting : souche et poids des instances`, 44), big(ul([a, b])), 1.1, 1))),
-      slide('Illustration du boosting : vote', () => cols(fig('boosting-vote.png', 'Vote pondéré des souches : la frontière finale', 44), big(ul(['Combiner les classifieurs par un vote pondéré', 'La diversité est créée en faisant en sorte que les classifieurs se concentrent sur des instances différentes'])), 1.1, 1)),
+      slide('Illustration du boosting : vote', () => big(ul(['Combiner les classifieurs par un vote pondéré', 'La diversité est créée en faisant en sorte que les classifieurs se concentrent sur des instances différentes'])) +
+        `<p style="margin:14px 0 10px;font-size:16px;text-align:center">Les mêmes 11 points, AdaBoost avec des souches : chaque souche vote <b>+1 (bleu)</b> ou <b>−1 (rouge)</b>, multiplié par son poids \\(\\alpha\\).</p>` + adaSumViz() +
+        `<div style="margin-top:12px">${block('', 'Point rouge \\((0{,}58\\,;\\,0{,}8)\\) : \\(F=1{,}15-1{,}47-1{,}81=-2{,}13<0\\) ⇒ <b>rouge</b>. Seule, \\(h_1\\) se trompait sur ce point ; la somme le corrige.', 'keep')}</div>`),
       slide('AdaBoost', () => big(ul(['Ensemble d’apprentissage : \\(\\{(x_i,y_i)\\}_{i=1}^{n}\\) avec \\(y_i\\in\\{-1,+1\\}\\)', 'Apprenant faible \\(\\mathcal A\\) produisant un classifieur\\[h:\\mathcal X\\to\\{-1,+1\\}\\]',
         'Hypothèse : \\(\\mathcal A\\) est légèrement meilleur qu’un tirage aléatoire\\[\\mathbb P(h(x)=y)>\\frac12\\]', 'Objectif : construire un classifieur fort à partir de classifieurs faibles']))),
       quiz('Principe fondamental d’AdaBoost', () => big(ul(['Maintien d’une distribution de poids sur les exemples d’apprentissage',
@@ -359,9 +392,11 @@ xgb = XGBClassifier(
     early_stopping_rounds=20)
 xgb.fit(X_train, y_train,
         eval_set=[(X_val, y_val)])</pre>`, 1.3, 1)),
-      slide('XGBoost : exemple simplifié', () => cols(big(`<p style="margin:0 0 8px">Même premier arbre, mêmes résidus \\((-4,-2,0,6)\\). Une feuille ne prédit plus la moyenne, mais :</p>\\[\\frac{\\text{somme des résidus}}{\\text{nombre de points}+\\lambda}\\]`) +
-          block('', 'Avec \\(\\lambda=1\\), la feuille d’<b>un seul point</b> passe de 6 à 3 : XGBoost se méfie des feuilles qui reposent sur très peu d’observations.', 'keep'),
-        table(['Feuille', 'Résidus', '\\(\\lambda=0\\)', '\\(\\lambda=1\\)'], [['petites maisons (A, B, C)', '−4, −2, 0', '−6/3 = −2', '−6/4 = <b>−1,5</b>'], ['grande maison (D)', '6', '6/1 = 6', '6/2 = <b>3</b>']]), 1.2, 1))
+      slide('XGBoost : exemple simplifié', () => cols(big(`<p style="margin:0 0 8px">On reprend <b>les 4 maisons</b> et le premier arbre : petites (A, B, C) / grande (D).</p>` +
+          `<p style="margin:10px 0 0"><b>Gradient boosting :</b> une feuille prédit la <b>moyenne</b> de ses erreurs = somme ÷ nombre de points.</p>` +
+          `<p style="margin:10px 0 0"><b>XGBoost :</b> on divise par <b>nombre de points + λ</b>. Avec \\(\\lambda=1\\), c’est comme ajouter à chaque feuille <b>un point imaginaire d’erreur 0</b>.</p>`) +
+          block('', 'Grosse feuille (3 maisons) : −2 devient −1,5, elle bouge peu. Feuille d’<b>une seule maison</b> : 6 devient 3, sa correction est divisée par deux. XGBoost se méfie d’une feuille qui repose sur un seul point (peut-être du bruit).', 'keep'),
+        table(['Feuille', 'Erreurs', 'Gradient<br>boosting', 'XGBoost<br>(λ = 1)'], [['A, B, C', '−4, −2, 0', '−6 ÷ 3 = −2', '−6 ÷ 4 = <b>−1,5</b>'], ['D', '+6', '6 ÷ 1 = 6', '6 ÷ 2 = <b>3</b>']]), 1, 1.1))
     ]},
 
     /* ================= 4. Agrégation des prédictions ================= */

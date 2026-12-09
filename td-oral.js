@@ -4,8 +4,9 @@
      3 minutes par binôme, sans IA et sans notes. Les attendus restent repliés.
      Banques : window.MLF110_ORAL (td-design.js), un tableau de 6 thèmes par TD. */
   const PIPS = {1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]};
+  // Au-delà de 6 thèmes (TD 7 : 12 sujets), la face affiche le numéro.
   const dieSVG = face => '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="10" width="88" height="86" rx="20" fill="#6e3f70"/><rect x="6" y="4" width="88" height="86" rx="20" fill="#8a4f8c"/>' +
-    PIPS[face].map(i => '<circle cx="' + (26 + (i % 3) * 24) + '" cy="' + (23 + Math.floor(i / 3) * 24) + '" r="7.5" fill="#fff"/>').join('') + '</svg>';
+    (PIPS[face] ? '' : '<text x="50" y="62" text-anchor="middle" font-size="40" font-weight="700" fill="#fff">' + face + '</text>') + (PIPS[face] || []).map(i => '<circle cx="' + (26 + (i % 3) * 24) + '" cy="' + (23 + Math.floor(i / 3) * 24) + '" r="7.5" fill="#fff"/>').join('') + '</svg>';
   const reduced = () => root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const escape = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
@@ -57,7 +58,7 @@
     if (groups) updateLeft();
     function roll() {
       if (die.classList.contains('is-rolling') || (groups && !left_.length)) return;
-      let face = 1 + Math.floor(Math.random() * 6), who = '';
+      let face = 1 + Math.floor(Math.random() * THEMES.length), who = '';
       if (groups) {
         const g = left_.splice(Math.floor(Math.random() * left_.length), 1)[0];
         face = g.theme; who = g.ids.join(' + '); updateLeft();

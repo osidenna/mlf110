@@ -72,7 +72,10 @@
     outline.append(count, bar);
     const present = el('button', 'lab-icon present', '⛶'); present.type = 'button';
     present.title = 'Présenter'; present.setAttribute('aria-label', 'Présenter');
-    topIn.append(outline, present); top.append(topIn);
+    // Export PDF : toutes les étapes, une par page, via l'impression du navigateur (« Enregistrer en PDF »).
+    const pdf = el('button', 'lab-icon lab-pdf', 'PDF'); pdf.type = 'button';
+    pdf.title = 'Exporter toutes les diapositives en PDF'; pdf.setAttribute('aria-label', pdf.title);
+    topIn.append(outline, pdf, present); top.append(topIn);
     const screen = el('main', 'lab-screen'); screen.id = 'main'; screen.tabIndex = -1;
     const bottom = el('footer', 'lab-bottom'), botIn = el('div', 'lab-bottom-inner');
     const back = el('button', 'lab-btn ghost', '← Retour'), next = el('button', 'lab-btn', 'Continuer');
@@ -276,6 +279,53 @@
       if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
     }
     present.addEventListener('click', () => togglePresent(!document.body.classList.contains('presenting')));
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    async function exportPdf() {
+      if (pdf.disabled) return;
+      pdf.disabled = true;
+      const keep = index, book = el('div', 'lab-print');
+      book.append(el('div', 'lab-print-cover', `<p>${course.code || ''}</p><h1>${course.title || ''}</h1>`));
+      for (let i = 0; i < steps.length; i++) {
+        pdf.textContent = `${i + 1}/${steps.length}`;
+        index = i; render();
+        await frames();
+        await Promise.all([...screen.querySelectorAll('img')].map(img => img.complete ? 0 : new Promise(r => { img.onload = img.onerror = r; })));
+        await wait(250);
+        const page = el('section', 'lab-print-page'), copy = screen.cloneNode(true);
+        const src = [...screen.querySelectorAll('canvas')], dst = [...copy.querySelectorAll('canvas')];
+        dst.forEach((c, k) => { try { const im = new Image(); im.src = src[k].toDataURL(); im.style.cssText = src[k].style.cssText; im.width = src[k].clientWidth || src[k].width; c.replaceWith(im); } catch (e) { /* canvas illisible : on le laisse */ } });
+        copy.removeAttribute('id'); copy.querySelectorAll('.lab-feedback:not(.show), .lab-controls:empty, .lab-extra:empty').forEach(n => n.remove());
+        page.append(copy); book.append(page);
+      }
+      index = keep; render();
+      pdf.textContent = 'PDF'; pdf.disabled = false;
+      document.body.append(book); document.body.classList.add('lab-printing');
+      const done = () => { book.remove(); document.body.classList.remove('lab-printing'); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      await frames(); window.print();
+    }
+    pdf.addEventListener('click', exportPdf);
+    if (!document.getElementById('lab-print-css')) {
+      const css = el('style'); css.id = 'lab-print-css';
+      css.textContent = `.lab-icon.lab-pdf{font-size:12px;font-weight:700;letter-spacing:.04em;width:auto;padding:0 8px}
+.lab-print{display:none}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body.lab-printing>*:not(.lab-print){display:none!important}
+  body.lab-printing .lab-print{display:block}
+  .lab-print-cover{height:170mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;break-after:page;page-break-after:always}
+  .lab-print-cover h1{font-size:30pt;margin:8px 0 0}
+  .lab-print-page{break-after:page;page-break-after:always;break-inside:avoid;overflow:hidden;max-height:185mm}
+  .lab-print-page:last-child{break-after:auto;page-break-after:auto}
+  .lab-print .lab-screen{display:block!important;position:static!important;height:auto!important;min-height:0!important;overflow:visible!important;padding:0!important;max-width:none!important}
+  .lab-print .lab-sheet{position:static!important;inset:auto!important;transform:none!important;width:auto!important;height:auto!important;max-height:none!important;margin:0 auto!important}
+  .lab-print .lab-visual{min-height:0!important}
+  .lab-print button{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .lab-print *{animation:none!important;transition:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}`;
+      document.head.append(css);
+    }
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) togglePresent(false); });
     render();
     return {go, get index() { return index; }, steps};
