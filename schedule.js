@@ -17,7 +17,7 @@
     skip: [],
     dates: {cm02: '2026-10-26', cm03: '2026-11-02', cm04: '2026-11-09', cm05: '2026-12-02', cm06: '2026-12-10', cm07: 'TBD', cm08: 'TBD'},
     released: 6,
-    holdTd: ['td07', 'td08']
+    holdTd: []
   };
 
   const pad = n => String(n).padStart(2, '0');
