@@ -37,7 +37,13 @@
       card.innerHTML = '<div class="oral-card-head"><span class="oral-face">' + theme.face + '</span><span class="oral-theme">' + escape(theme.name) + '</span>' + (who ? '<span class="oral-who">' + escape(who) + '</span>' : '') +
         '<span class="oral-timer"><strong>' + clock() + '</strong><button type="button" class="as-button oral-start">Démarrer</button></span></div>' +
         '<p class="oral-q">' + escape(q.q) + '</p><p class="oral-relance"><span>Relance</span>' + escape(q.relance) + '</p>' +
-        (q.attendus ? '<div class="oral-attendus"><strong>Attendus</strong><p>' + escape(q.attendus) + '</p></div>' : '');
+        (q.attendus ? '<div class="oral-attendus"><button type="button" class="as-button oral-reveal" aria-expanded="false">Voir les attendus</button><p hidden>' + escape(q.attendus) + '</p></div>' : '');
+      const reveal = card.querySelector('.oral-reveal');
+      if (reveal) reveal.addEventListener('click', () => {
+        const p = reveal.nextElementSibling, open = p.hidden;
+        p.hidden = !open; reveal.setAttribute('aria-expanded', String(open));
+        reveal.textContent = open ? 'Masquer les attendus' : 'Voir les attendus';
+      });
       const start = card.querySelector('.oral-start'), time = card.querySelector('.oral-timer strong');
       start.addEventListener('click', () => {
         if (timer) { stop(); start.textContent = 'Reprendre'; return; }
