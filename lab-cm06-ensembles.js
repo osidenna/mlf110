@@ -330,12 +330,15 @@
     /* ================= 3 bis. Séquentiels par gradient ================= */
     {title: 'Séquentiels par gradient', minutes: 12, question: 'Gradient boosting et XGBoost.', steps: [
       golfStep(),
-      slide('Gradient boosting : exemple simplifié', () => cols(big(`<p style="margin:0 0 8px">4 observations, petits arbres d’une seule coupe, pas \\(\\nu=0{,}5\\).</p>` +
-          `<p style="margin:10px 0 0"><b>1. Départ.</b> On prédit la moyenne : \\(\\bar y=\\frac{2+4+6+12}{4}=6\\).</p><p style="margin:10px 0 0"><b>2. Ce qui reste.</b> \\(r_i=y_i-6\\).</p><p style="margin:10px 0 0"><b>3. Premier arbre</b> sur les résidus : il coupe en \\(x\\le3{,}5\\) et prédit \\(-2\\) à gauche (moyenne de \\(-4,-2,0\\)), \\(6\\) à droite.</p>`),
-        table(['\\(i\\)', '\\(x_i\\)', '\\(y_i\\)', 'prédiction', 'reste \\(r_i\\)', 'arbre \\(h_1\\)'], [['1', '1', '2', '6', '−4', '−2'], ['2', '2', '4', '6', '−2', '−2'], ['3', '3', '6', '6', '0', '−2'], ['4', '4', '12', '6', '6', '6']]), 1.2, 1)),
-      quiz('Gradient boosting : on corrige à moitié', () => cols(gbPlot(), big(`<p style="margin:0"><b>4. Nouvelle prédiction</b> = ancienne + 0,5 × arbre :</p>`) +
-          table(['\\(i\\)', '\\(y_i\\)', 'avant', 'après', 'reste'], [['1', '2', '6', '6 − 1 = 5', '−3'], ['2', '4', '6', '5', '−1'], ['3', '6', '6', '5', '1'], ['4', '12', '6', '6 + 3 = 9', '3']]) +
-          block('', 'Erreur quadratique moyenne : <b>14 → 5</b>, et 2 après un deuxième arbre. Chaque arbre réduit ce qui reste.', 'keep'), 1, 1.1), 'Qu’apprend chaque nouvel arbre du gradient boosting ?', [
+      slide('Gradient boosting : exemple simplifié', () => cols(big(`<p style="margin:0 0 8px">On veut prédire le <b>prix de 4 maisons</b> : 2, 4, 6 et 12.</p>` +
+          `<p style="margin:10px 0 0"><b>1. On commence simplement.</b> On prédit la <b>moyenne</b> pour toutes : \\(\\frac{2+4+6+12}{4}=6\\).</p>` +
+          `<p style="margin:10px 0 0"><b>2. On regarde les erreurs (les résidus).</b> Résidu = vrai prix − prédiction.</p>` +
+          `<p style="margin:10px 0 0"><b>3. Un petit arbre devine ces erreurs.</b> Une seule question : « petite maison (A, B, C) ou grande (D) ? »<br>petites → erreur d’environ \\(-2\\) (moyenne de \\(-4,-2,0\\)) ; grande → \\(+6\\).</p>`) +
+          block('', 'L’arbre ne prédit pas le prix : il prédit <b>de combien corriger</b>.', 'keep'),
+        table(['Maison', 'Vrai prix', 'Prédit', 'Erreur', 'Arbre'], [['A', '2', '6', '−4', '−2'], ['B', '4', '6', '−2', '−2'], ['C', '6', '6', '0', '−2'], ['D', '12', '6', '+6', '+6']]), 1.3, 1)),
+      quiz('Gradient boosting : on corrige à moitié', () => cols(gbPlot(), big(`<p style="margin:0"><b>4. On corrige, mais seulement à moitié</b> (\\(\\nu=0{,}5\\)) : nouvelle prédiction = 6 + 0,5 × arbre.</p>`) +
+          table(['Maison', 'Vrai prix', 'Avant', 'Après', 'Nouvelle erreur'], [['A', '2', '6', '6 − 1 = 5', '−3'], ['B', '4', '6', '5', '−1'], ['C', '6', '6', '5', '+1'], ['D', '12', '6', '6 + 3 = 9', '+3']]) +
+          block('', '<b>5. On recommence</b> : un nouvel arbre apprend les erreurs \\(-3,-1,+1,+3\\), on corrige encore à moitié… Erreur quadratique moyenne : <b>14 → 5 → 2</b>.', 'keep'), 1, 1.1), 'Qu’apprend chaque nouvel arbre du gradient boosting ?', [
         {text: 'Les données d’origine, avec des poids', why: 'Ça, c’est AdaBoost : il change les poids des exemples.'},
         {text: 'Un échantillon bootstrap des données', why: 'Ça, c’est le bagging : les arbres sont indépendants, pas séquentiels.'},
         {text: 'Ce qui reste à corriger : les résidus', right: true, why: 'Oui, comme le golfeur : chaque coup part de là où est la balle. Ici \\(-4,-2,0,6\\) puis \\(-3,-1,1,3\\).'}]),
@@ -358,7 +361,7 @@ xgb.fit(X_train, y_train,
         eval_set=[(X_val, y_val)])</pre>`, 1.3, 1)),
       slide('XGBoost : exemple simplifié', () => cols(big(`<p style="margin:0 0 8px">Même premier arbre, mêmes résidus \\((-4,-2,0,6)\\). Une feuille ne prédit plus la moyenne, mais :</p>\\[\\frac{\\text{somme des résidus}}{\\text{nombre de points}+\\lambda}\\]`) +
           block('', 'Avec \\(\\lambda=1\\), la feuille d’<b>un seul point</b> passe de 6 à 3 : XGBoost se méfie des feuilles qui reposent sur très peu d’observations.', 'keep'),
-        table(['Feuille', 'Résidus', '\\(\\lambda=0\\)', '\\(\\lambda=1\\)'], [['gauche (3 points)', '−4, −2, 0', '−6/3 = −2', '−6/4 = <b>−1,5</b>'], ['droite (1 point)', '6', '6/1 = 6', '6/2 = <b>3</b>']]), 1.2, 1))
+        table(['Feuille', 'Résidus', '\\(\\lambda=0\\)', '\\(\\lambda=1\\)'], [['petites maisons (A, B, C)', '−4, −2, 0', '−6/3 = −2', '−6/4 = <b>−1,5</b>'], ['grande maison (D)', '6', '6/1 = 6', '6/2 = <b>3</b>']]), 1.2, 1))
     ]},
 
     /* ================= 4. Agrégation des prédictions ================= */
