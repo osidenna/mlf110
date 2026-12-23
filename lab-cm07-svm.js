@@ -683,7 +683,7 @@ print(f"F1-macro: {f1:.2f}")`)}</div>`),
       slide('Résumé', () => `<div style="max-width:820px;margin:0 auto">` + block('SVM', ul(['<b>SVM linéaire</b> : l’hyperplan de marge maximale, fixé par les seuls vecteurs de support ; \\(C\\) règle le compromis marge / erreurs.', '<b>SVM à noyau</b> : on remplace \\(x_i\\cdot x_j\\) par \\(K(x_i,x_j)\\) ; puissant, mais sensible au réglage de \\(C\\) et \\(\\gamma\\).', 'Plusieurs classes : One vs Rest (\\(K\\) modèles) ou One vs One (\\(K(K-1)/2\\) modèles).'])) +
         block('Évaluer', ul(['<b>ROC / AUC</b> : comparer des classifieurs sur tous les seuils.', '<b>Multi-classes</b> : macro (classes rares), weighted (classes fréquentes), micro (≈ accuracy).', '<b>Données déséquilibrées</b> : ne pas se fier à l’accuracy seule ; regarder chaque classe, F1 macro.']), 'keep') +
         block('Attention', 'Toujours clarifier : la tâche, la métrique d’évaluation, et les contraintes (interprétabilité, coût).', 'warn') + `</div>`),
-      slide('Prochain cours', () => `<p style="text-align:center;font-size:clamp(22px,5vw,30px);margin:60px 0">Next : Clustering, ACP, métriques métier et calibration</p>`)
+      slide('Prochain cours', () => `<p style="text-align:center;font-size:clamp(22px,5vw,30px);margin:60px 0">Next : Clustering, ACP, métriques métier et cycle ML</p>`)
     ]}
   ];
 
