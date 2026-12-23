@@ -1,6 +1,6 @@
 /* MLF110 · CM 8 — cycle de vie du Machine Learning, préparation des données, feature engineering, hyperparamètres.
    Repris du CM 5 de SID34 (cm05.js, parties 1 à 4, figures assets/lecture5), aux couleurs de MLF110.
-   Non repris car déjà vus : Ridge, Lasso, AIC/BIC (CM 3), MSE et R² (CM 2), hors ligne / en ligne (Métriques métier). */
+   Non repris car déjà vus : Ridge, Lasso, AIC/BIC (CM 3), MSE et R² (CM 2). */
 (function () {
   'use strict';
   const L = window.Lab;
@@ -43,6 +43,7 @@
   /* Diapositive + question à 3 choix (comme aux CM précédents) : la suite se débloque après la bonne réponse ou deux essais. */
   const quiz = (title, render, prompt, items) => ({title, prompt, render(ctx) { ctx.visual.innerHTML = `<div class="cm6-body">${render()}</div>`; ctx.choices(items); centerLight(ctx.visual); }});
   const code = s => `<pre style="margin:0;font-size:clamp(12px,3.2vw,15px);line-height:1.5;background:#f6f8fa;border-radius:10px;padding:12px 16px;overflow-x:auto">${s}</pre>`;
+  const fr2 = v => Number(v).toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const fr = (v, d = 2) => Number(v).toLocaleString('fr-FR', {minimumFractionDigits: 0, maximumFractionDigits: d});
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const py = s => code(esc(s));
@@ -70,21 +71,44 @@
     return `<svg viewBox="0 0 ${X0 + 3 * C + 10} ${ly + 40}" style="width:100%;max-width:420px;display:block;margin:0 auto" role="img" aria-label="Corrélations de Pearson : cible–variable 1 : 0,3 ; cible–variable 2 : 0,7 ; cible–variable 3 : 0,8 ; variable 1–variable 2 : 0,4 ; variable 1–variable 3 : 0,2 ; variable 2–variable 3 : 0,6">${g}</svg>`;
   }
 
+  /* Point-bisériale : 4 chats, 4 chiens, trois variables. Nombres vérifiés par scripts/check-cm08.cjs. */
+  const BISER = [
+    {n: 'Poids', u: 'kg', max: 14, chat: [2, 4, 4, 6], chien: [8, 10, 10, 12]},
+    {n: 'Pelage', u: 'cm', max: 8, chat: [3, 5, 5, 7], chien: [1, 3, 3, 5]},
+    {n: 'Âge', u: 'ans', max: 10, chat: [1, 4, 6, 9], chien: [2, 5, 6, 9]}];
+  const mean = v => v.reduce((a, b) => a + b, 0) / v.length;
+  const biserial = v => { const all = [...v.chat, ...v.chien], m = mean(all), p = v.chien.length / all.length; return (mean(v.chien) - mean(v.chat)) / Math.sqrt(mean(all.map(x => (x - m) ** 2))) * Math.sqrt(p * (1 - p)); };
+  function biserSvg() {
+    const CAT = '#e07b39', DOG = '#2f62a3', X0 = 84, W = 400, RH = 142;
+    let g = '';
+    BISER.forEach((v, i) => {
+      const X = x => X0 + x / v.max * W, y = 70 + i * RH, r = biserial(v), mc = mean(v.chat), md = mean(v.chien), weak = Math.abs(r) < .3;
+      g += `<text x="0" y="${y + 1}" font-size="19" font-weight="700" fill="${INK}">${v.n}</text><text x="0" y="${y + 20}" font-size="14" fill="${GREY}">(${v.u})</text>`;
+      g += `<line x1="${X0}" y1="${y}" x2="${X0 + W}" y2="${y}" stroke="#cbd2da" stroke-width="2"/>`;
+      [['chat', -27, CAT, mc], ['chien', 27, DOG, md]].forEach(([k, dy, c, m]) => {
+        const seen = {};
+        v[k].forEach(x => { const d = seen[x] = (seen[x] || 0) + 1, twice = v[k].filter(t => t === x).length > 1; g += `<g transform="translate(${(X(x) + (twice ? (d === 1 ? -17 : 17) : 0)).toFixed(1)},${y + dy}) scale(1.15)">${window.Animals.head(k)}</g>`; });
+        g += `<line x1="${X(m).toFixed(1)}" y1="${y}" x2="${X(m).toFixed(1)}" y2="${y + (dy < 0 ? -48 : 48)}" stroke="${c}" stroke-width="3" stroke-dasharray="4 3"/>`;
+        g += `<text x="${X(m).toFixed(1)}" y="${y + (dy < 0 ? -52 : 61)}" text-anchor="middle" font-size="14" font-weight="700" fill="${c}">${fr(m, 1)}</text>`;
+      });
+      g += `<line x1="${X(mc).toFixed(1)}" y1="${y}" x2="${X(md).toFixed(1)}" y2="${y}" stroke="${weak ? ORANGE : TEAL}" stroke-width="7" stroke-linecap="round"/>`;
+      g += `<text x="${X0 + W + 24}" y="${y + 8}" font-size="24" font-weight="800" fill="${weak ? ORANGE : TEAL}">${r > 0 ? '+' : ''}${fr2(r).replace('-', '−')}</text>`;
+    });
+    g += `<text x="${X0 + W + 52}" y="14" text-anchor="middle" font-size="16" font-weight="700" fill="${GREY}">r</text>`;
+    return `<svg viewBox="-4 0 ${X0 + W + 104} ${RH * 3 + 4}" style="width:100%;max-width:640px;display:block;margin:0 auto" role="img" aria-label="Quatre chats et quatre chiens. Poids : moyennes 4 et 10 kg, r = +0,90. Pelage : 5 et 3 cm, r = −0,58. Âge : 5 et 5,5 ans, r = +0,09.">${g}</svg>`;
+  }
+
   const etape = (src, alt) => slide('Où en est-on dans le cycle ?', () => fig(src, alt, 62));
 
   const chapters = [
     /* ================= 1. Cycle de vie ================= */
-    {title: 'Cycle de vie du Machine Learning', minutes: 4, question: 'Pourquoi un modèle n’est-il jamais terminé ?', steps: [
-      slide('Réflexion', () => cols(fig('pont.jpg', 'Un pont effondré au milieu, au-dessus d’une voie d’eau', 52),
-        block('À votre avis', ul(['Un pont s’effondre-t-il parce que la dernière vis était mal choisie ?', 'À quelle étape les erreurs coûtent-elles le plus cher ?']), 'keep'), 1.2, .8)),
-      slide('Du génie civil au Machine Learning', () => `<div style="max-width:720px;margin:0 auto">` + big(ul(['Le Machine Learning est une discipline d’<b>ingénierie</b>.', 'Les modèles échouent rarement à cause de l’algorithme.', 'Ils échouent à cause du <b>processus</b> : avant, pendant ou après l’entraînement.'])) +
-        `<div style="margin-top:16px">${block('Pourquoi un cycle ?', ul(['Les données évoluent.', 'Les utilisateurs changent.', 'Les objectifs métier changent.']) + '<p style="margin:8px 0 0"><b>Un modèle n’est jamais terminé.</b></p>', 'keep')}</div></div>`),
+    {title: 'Cycle de vie du Machine Learning', minutes: 3, question: 'Pourquoi un modèle n’est-il jamais terminé ?', steps: [
       slide('Le cycle de vie', () => fig('cyc.png', 'Le cycle : problème métier, objectifs, collecte et préparation des données, feature engineering, entraînement, évaluation, déploiement, mise en service, suivi, maintenance, avec des retours en arrière', 60) +
         cap('Flèches en pointillé : retours en arrière. Le suivi renvoie vers les données, l’évaluation vers l’entraînement.'))
     ]},
 
     /* ================= 2. Préparation des données ================= */
-    {title: 'Préparation des données', minutes: 13, question: 'Des données propres, bien découpées, avec les bonnes variables.', steps: [
+    {title: 'Préparation des données', minutes: 20, question: 'Des données propres, bien découpées, avec les bonnes variables.', steps: [
       etape('cyc1.png', 'Le cycle de vie, étape « collecte et préparation des données » mise en évidence'),
       slide('Questions clés sur les données', () => `<div style="max-width:780px;margin:0 auto">` + block('Avant de modéliser', ul(['<b>Accessibilité</b> : aspects légaux, éthiques, coûts, confidentialité.', '<b>Taille</b> : données suffisantes ? évolution dans le temps ?',
           '<b>Utilisabilité</b> : qualité, valeurs manquantes, doublons, biais, données obsolètes.', '<b>Fiabilité</b> : qualité des labels, labels directs ou indirects, labels retardés.'])) + `</div>`),
@@ -131,8 +155,10 @@ Feature selection time : 202.5 s`), .7, 1.4),
       slide('Filtre : corrélation de Pearson', () => cols(pearsSvg(),
         block('Peu liée à la cible', '<b>Variable 1</b> : 0,3 avec la cible : on peut la retirer.', 'warn') +
         block('Redondante', '<b>Variable 2</b> : 0,6 avec la variable 3, qui est plus liée à la cible (0,8 contre 0,7) : on peut retirer la variable 2.'), 1, 1)),
-      slide('Filtre : corrélation point-bisériale', () => cols(fig('biser.png', 'Corrélation point-bisériale avec le churn : tenure environ −0,35, MonthlyCharges environ +0,19, TotalCharges environ −0,2', 46),
-        big(ul(['<i>tenure</i> : lien le plus fort avec le churn (−0,3) : les clients anciens partent moins.', 'Des frais mensuels plus élevés augmentent le churn.', '<i>TotalCharges</i> ≈ <i>tenure</i> × <i>MonthlyCharges</i> : redondante, on peut la retirer.'])))),
+      slide('Filtre : corrélation point-bisériale', () => cols(biserSvg(),
+        block('Cible à deux classes', '\\[r=\\frac{\\bar x_{\\text{chien}}-\\bar x_{\\text{chat}}}{s}\\,\\sqrt{p\\,(1-p)}\\]\\(p\\) : part de chiens, ici \\(\\tfrac12\\). C’est Pearson avec chat = 0, chien = 1.') +
+        block('Exemple : le poids', '\\[r=\\frac{10-4}{3{,}32}\\times\\frac12\\approx 0{,}90\\]', 'keep') +
+        block('', '<b>Garder</b> le poids et le pelage. <b>Retirer</b> l’âge : il ne distingue pas les espèces.'), 1.35, 1), 'Chat ou chien ? Une variable est utile si les deux moyennes sont éloignées par rapport à la dispersion \\(s\\).'),
       slide('Filtre : ANOVA (F-test)', () => `<div style="max-width:760px;margin:0 auto">` + block('Intuition', 'Une bonne variable <b>sépare les classes</b> : moyennes de classes éloignées, et chaque classe resserrée autour de sa moyenne.') +
         block('Score F', '\\[F=\\frac{\\text{variance inter-classe}}{\\text{variance intra-classe}}\\]Plus <b>F</b> est grand, mieux la variable sépare les classes.', 'keep') + `</div>`),
       slide('ANOVA sur les iris', () => cols(fig('iris.png', 'Nuages de points croisés des quatre mesures des iris, colorés par espèce ; les mesures du pétale séparent nettement les trois espèces', 52),
@@ -141,7 +167,7 @@ Feature selection time : 202.5 s`), .7, 1.4),
     ]},
 
     /* ================= 3. Feature engineering ================= */
-    {title: 'Feature engineering', minutes: 6, question: 'Transformer les variables pour que le modèle puisse s’en servir.', steps: [
+    {title: 'Feature engineering', minutes: 9, question: 'Transformer les variables pour que le modèle puisse s’en servir.', steps: [
       etape('cyc2.png', 'Le cycle de vie, étape « feature engineering » mise en évidence'),
       slide('Encoder une variable catégorielle', () => cols(fig('dummy.png', 'Encodage ordinal : Excellent, Good, Bad deviennent 3, 2, 1. Encodage one-hot : Red, Green, Yellow deviennent trois colonnes de 0 et de 1 ; la colonne Yellow est supprimée', 46),
         big(ul(['<b>Ordinal</b> : chaque catégorie devient un entier. Seulement s’il y a un <b>ordre</b>.', '<b>One-hot</b> : un vecteur de 0 et de 1 par catégorie.', 'En one-hot, on <b>supprime une colonne</b> pour éviter la redondance (colinéarité).'])), 1.1, .9)),
@@ -155,7 +181,7 @@ Feature selection time : 202.5 s`), .7, 1.4),
     ]},
 
     /* ================= 4. Entraînement ================= */
-    {title: 'Entraînement et hyperparamètres', minutes: 5, question: 'Les hyperparamètres ne s’apprennent pas : on les cherche.', steps: [
+    {title: 'Entraînement et hyperparamètres', minutes: 8, question: 'Les hyperparamètres ne s’apprennent pas : on les cherche.', steps: [
       etape('cyc3.png', 'Le cycle de vie, étape « entraînement du modèle » mise en évidence'),
       slide('Chercher les hyperparamètres', () => cols(big('<p style="margin:0 0 8px">Les <b>hyperparamètres</b> contrôlent le comportement du modèle.</p>' + ul(['<b>Grid Search</b> : toutes les combinaisons d’une grille.', '<b>Random Search</b> : des combinaisons tirées au hasard&nbsp;; souvent plus efficace.'])),
         fig('rand.png', 'Grid Search : les points évalués forment une grille régulière. Random Search : les points sont dispersés et plus de valeurs différentes de chaque paramètre sont essayées', 42), .9, 1.1)),
@@ -189,4 +215,5 @@ print(search.best_params_)`) + out(`{'kernel': 'rbf', 'gamma': 0.1, 'C': 10}`),
   ];
 
   document.addEventListener('DOMContentLoaded', () => L.run(document.getElementById('lab'), {code: 'MLF110 · CM 08 cycle', title: 'Cycle de vie du Machine Learning', home: './#cm08', chapters}));
+  window.CM08Cycle = {BISER, biserial};
 })();
