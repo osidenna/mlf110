@@ -227,11 +227,6 @@ km.cluster_centers_   # les centroïdes (standardisés)`)}</div>`, 'n_init=10 : 
       return g;
     });
   }
-  const varCurve = () => plot({x: [-90, 90], y: [0, 7], w: 420, h: 240, xl: 'angle de la direction w (degrés)', yl: 'variance de l’ombre', xt: [-90, -45, 0, 45, 90], yt: [0, 2, 4, 6], label: 'Variance projetée selon la direction'}, (X, Y) => {
-    let d = ''; for (let a = -90; a <= 90; a += 2) d += (d ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(varAt(a)).toFixed(1);
-    return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="2.5"/>` + line(X(DEG), Y(0), X(DEG), Y(6), TEAL, 2, '5 4') + dot(X(DEG), Y(6), TEAL, 8) + txt(X(DEG), Y(6) - 12, 'λ₁ = 6', TEAL, 15) + line(X(DEG - 90), Y(0), X(DEG - 90), Y(1), ORANGE, 2, '5 4') + dot(X(DEG - 90), Y(1), ORANGE, 8) + txt(X(DEG - 90), Y(1) - 14, 'λ₂ = 1', ORANGE, 15);
-  });
-
   const STEPS_ACP = [
     ['La forme du nuage', {}, 'Le nuage est centré. Sa matrice de covariance :\\[\\Sigma=\\begin{pmatrix}5&2\\\\2&2\\end{pmatrix}\\]Variance totale : \\(5+2=7\\).'],
     ['Les valeurs propres', {}, '\\[\\det(\\Sigma-\\lambda I)=(5-\\lambda)(2-\\lambda)-4=0\\]\\[\\lambda^2-7\\lambda+6=0\\ \\Rightarrow\\ \\lambda_1=6,\\ \\ \\lambda_2=1\\]'],
@@ -274,9 +269,7 @@ km.cluster_centers_   # les centroïdes (standardisés)`)}</div>`, 'n_init=10 : 
     slide('ACP : analyse en composantes principales', () => cols(cloud({axes: true}), block('Objectif', ul(['Méthode <b>non supervisée</b>, pour des données <b>quantitatives</b>.', '<b>Réduire la dimension</b> en gardant le plus de <b>variance</b> possible.'])) +
       block('Idée clé', 'L’ACP fait <b>tourner les axes</b> : le premier suit la direction où le nuage est le plus étalé, le second lui est perpendiculaire.', 'keep'), 1.1, 1)),
     slide('Pas à pas : l’ACP sur les animaux', () => story('pca', '1,2,3,4', 545)),
-    slide('Principe fondamental', () => cols(block('La meilleure direction', '\\[w_1=\\arg\\max_{\\|w\\|=1}\\ \\operatorname{Var}(Xw)=\\arg\\max_{\\|w\\|=1}\\ w^\\top\\Sigma\\,w\\]') + block('Résultat clé', 'Les axes principaux sont les <b>vecteurs propres</b> de la matrice de covariance :\\[\\Sigma\\,w_i=\\lambda_i\\,w_i\\]\\(\\lambda_i\\) est la <b>variance</b> des données sur l’axe \\(i\\).', 'keep'),
-      varCurve() + cap('la variance de l’ombre quand on fait tourner la direction : le sommet est l’axe 1'), 1, 1.1)),
-    slide('Algorithme de l’ACP', () => cols(block('Algorithme', ol(['<b>Standardiser</b> : \\(z_{ij}=(x_{ij}-\\mu_j)/\\sigma_j\\)', '<b>Covariance</b> : \\(\\Sigma=\\frac1{n-1}Z^\\top Z\\)', '<b>Vecteurs propres</b> : \\(\\Sigma w_i=\\lambda_iw_i\\)', '<b>Sélection</b> : garder les \\(k\\) plus grandes \\(\\lambda_i\\)', '<b>Projection</b> : \\(Z_k=Z\\,W_k\\)'])),
+    slide('Algorithme de l’ACP', () => cols(block('Algorithme', ol(['<b>Standardiser</b> : \\(z_{ij}=(x_{ij}-\\mu_j)/\\sigma_j\\)', '<b>Covariance</b> : \\(\\Sigma=\\frac1{n-1}Z^\\top Z\\)', '<b>Vecteurs propres</b> : \\(\\Sigma w_i=\\lambda_iw_i\\)<br>\\(w_i\\) : l’axe \\(i\\) ; \\(\\lambda_i\\) : la variance sur cet axe', '<b>Sélection</b> : garder les \\(k\\) plus grandes \\(\\lambda_i\\)', '<b>Projection</b> : \\(Z_k=Z\\,W_k\\)'])),
       shapes() + cap('les colonnes de \\(W_k\\) sont \\(w_1,\\dots,w_k\\)') + cap('\\(p\\) variables deviennent \\(k\\) composantes ; les \\(n\\) lignes restent'), 1.1, 1), 'Diviser par n − 1 ou par n change les λ, pas les axes ni les pourcentages.'),
     live('Exemple : l’ACP à la main', 'Deux variables, un axe à trouver. Avancez pas à pas.', {label: 'Étape', values: [0, 1, 2, 3, 4], value: 0, format: i => `${i + 1} / 5`},
       (i, q) => { const [t, o, h] = STEPS_ACP[i]; q('[data-fig]').innerHTML = cloud(o); q('[data-read]').innerHTML = block(`${i + 1}. ${t}`, h, i > 2 ? 'keep' : 'def'); }, {minh: 220}),
@@ -291,23 +284,7 @@ km.cluster_centers_   # les centroïdes (standardisés)`)}</div>`, 'n_init=10 : 
       heat() + cap('matrice de covariance des variables standardisées'), 1, 1.2)),
     live('Variance expliquée : combien d’axes garder ?', 'Augmentez le nombre d’axes. À partir de quand cela n’apporte presque plus rien ?', {label: 'Axes gardés', values: [1, 2, 3, 4], value: 1, format: String},
       (k, q) => { q('[data-fig]').innerHTML = scree(k); q('[data-read]').innerHTML = `<div style="font-size:15px;color:${GREY}">Variance gardée</div><div style="font-size:clamp(30px,7vw,44px);font-weight:800;color:${TEAL}">${fr(100 * CUM[k - 1], 1)} %</div><p style="margin:6px 0 14px">${['Un seul axe résume déjà près des trois quarts des données.', '<b>Deux axes suffisent</b> : 4 variables deviennent 2, presque sans perte.', 'Le troisième axe ajoute moins de 4 points.', 'Tous les axes : 100 %, mais aucune réduction.'][k - 1]}</p>` + block('Choisir k', ul(['pour <b>voir</b> : 2 (ou 3) axes ;', 'pour <b>compresser</b> : cumul de 90 ou 95 % ;', 'avant un <b>modèle</b> : par validation croisée.'])); }),
-    irisSlide,
-    slide('Ce que la carte ne montre pas', () => story('digits', '4,5,6,7')),
-    slide('ACP : code', () => `<div style="max-width:760px;margin:0 auto">${code(`from sklearn.datasets import load_iris
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.decomposition import PCA
-
-X, y = load_iris(return_X_y=True)            # y ne sert pas
-
-acp = make_pipeline(StandardScaler(), PCA(n_components=2))
-Z = acp.fit_transform(X)                     # (150, 4) -> (150, 2)
-
-r = acp[-1].explained_variance_ratio_
-print(r)          # [0.7296 0.2285]
-print(r.sum())    # 0.958
-
-PCA(n_components=0.95)   # ou : assez d'axes pour garder 95 %`)}</div>`, 'Lisez toujours la variance expliquée avant de commenter la carte.')
+    irisSlide
   ]};
 
   /* =====================================================================
