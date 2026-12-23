@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>k-means et ACP pas à pas · MLF110</title>
+  <!-- Animations k-means et ACP reprises du cours SID34 de l’enseignante (copie dans sid34/), affichées dans le CM 8. ?story=kmeans|pca|digits&steps=0,1 : étapes montrées. -->
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="sid34/style.css?v=20261215">
+  <link rel="stylesheet" href="sid34/animal-stories.css?v=20261215">
+  <link rel="stylesheet" href="sid34/classroom.css?v=20261215">
+  <link rel="stylesheet" href="sid34/cute.css?v=20261215">
+  <link rel="stylesheet" href="sid34/nonlin.css?v=20261222">
+  <style>html,body{margin:0;background:#fff}main{padding:14px 10px 4px;min-height:0}.block.animal-story{margin:0}.embed-nav{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:8px;font:14px Roboto,sans-serif;color:#555}.embed-nav button:disabled{opacity:.35}
+    @media (min-width:700px){.as-classroom .as-side{padding-top:30px}}
+    /* Projection : figure plus grande que dans les pages SID34. */
+    @media (min-width:700px){.as-classroom .as-layout{grid-template-columns:minmax(200px,.5fr) minmax(0,1.7fr)!important}main[data-steps="4"] .as-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)!important}.animal-story .as-figure{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)!important}.animal-story .as-scatter-wrap{width:100%;max-width:calc(305px*var(--as-ratio,1.26))!important}.as-plot svg.as-scatter{width:100%!important;height:auto!important;max-height:305px!important}.as-classroom{padding:0!important}.as-classroom .as-top{height:0;margin:0}.as-classroom .as-readout{margin-top:4px;padding:6px 12px}.as-classroom .as-controls{margin-top:6px}}</style>
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="sid34/math.js?v=20261215"></script>
+  <script defer src="sid34/svm-solver.js?v=20261215"></script>
+  <script defer src="sid34/animals.js?v=20261215"></script>
+  <script defer src="theme.js"></script>
+  <script defer src="sid34/model-demos.js?v=20261215"></script>
+  <script defer src="sid34/demos.js?v=20261215"></script>
+  <script defer src="sid34/svm-story.js?v=20261215"></script>
+  <script defer src="sid34/animal-stories.js?v=20261215"></script>
+  <script defer src="sid34/multiclass-geometry.js?v=20261215"></script>
+  <script defer src="sid34/algo-stories.js?v=20261215"></script>
+  <script defer src="sid34/more-stories.js?v=20261215"></script>
+  <script defer src="sid34/digits-tsne.js?v=20261222"></script>
+  <script defer src="sid34/pca-digits.js?v=20261222"></script>
+  <script defer src="sid34/acp-story.js?v=20261222"></script>
+  <script defer src="sid34/nonlin-ml.js?v=20261222"></script>
+  <script defer src="sid34/nonlin-cv.js?v=20261222"></script>
+  <script defer src="sid34/nonlin-stories.js?v=20261222"></script>
+</head>
+<body>
+  <main id="host"></main>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const q = new URLSearchParams(location.search), name = q.get('story') || 'kmeans', host = document.getElementById('host');
+      const map = {kmeans: ['KMeansStory', 'kmeans-story'], pca: ['PCAStory', 'pca-story'], digits: ['ACPImagesStory', 'acp-images-story']};
+      host.replaceChildren(window[map[name][0]].create({type: map[name][1]}, {presentation: true}));
+      host.dataset.steps = q.get('steps') || '';
+      const total = host.querySelectorAll('.as-step').length, box = host.querySelector('.animal-story');
+      const list = q.get('steps') ? q.get('steps').split(',').map(Number) : Array.from({length: total}, (_, i) => i);
+      if (box && box.sid34Select) {
+        let i = 0; const nav = document.createElement('nav'); nav.className = 'embed-nav';
+        nav.innerHTML = '<button type="button" class="as-button" data-d="-1">← Précédente</button><span></span><button type="button" class="as-button" data-d="1">Suivante →</button>';
+        const show = () => { box.sid34Select(list[i]); nav.querySelector('span').textContent = (i + 1) + ' / ' + list.length; nav.children[0].disabled = i === 0; nav.children[2].disabled = i === list.length - 1; };
+        nav.addEventListener('click', e => { const d = +e.target.dataset.d; if (d) { i = Math.max(0, Math.min(list.length - 1, i + d)); show(); } });
+        if (list.length > 1) host.append(nav);
+        show();
+      }
+      window.SID34Math?.render?.(host);
+      /* Téléphone : le cadre prend la hauteur de l'animation, pas de défilement imbriqué. */
+      const frame = window.frameElement;
+      if (frame && window.ResizeObserver) new ResizeObserver(() => { if (innerWidth < 700) frame.style.height = Math.ceil(host.getBoundingClientRect().height + 4) + 'px'; }).observe(host);
+      const tell = () => parent.postMessage({sid34Height: document.documentElement.scrollHeight, story: name}, '*');
+      new ResizeObserver(tell).observe(document.body); tell();
+    });
+  </script>
+</body>
+</html>
