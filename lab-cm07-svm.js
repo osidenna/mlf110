@@ -339,16 +339,16 @@
     return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${small ? 300 : 520}px;display:block;margin:0 auto" role="img" aria-label="Deux courbes : valeurs du test chez les sains et chez les malades, avec un seuil">${g}</svg>`;
   }
   const zoneKey = `<div style="display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:14px;color:${GREY};margin-top:4px">
-    <span><i style="display:inline-block;width:14px;height:12px;background:${ZC.TN};vertical-align:-1px"></i> VN : sain, test −</span>
+    <span><i style="display:inline-block;width:14px;height:12px;background:${ZC.TN};vertical-align:-1px"></i> TN : sain, test −</span>
     <span><i style="display:inline-block;width:14px;height:12px;background:repeating-linear-gradient(45deg,${ZC.FP} 0 3px,#fff 3px 6px);vertical-align:-1px"></i> FP : sain, test +</span>
     <span><i style="display:inline-block;width:14px;height:12px;background:repeating-linear-gradient(-45deg,${ZC.FN} 0 3px,#fff 3px 6px);vertical-align:-1px"></i> FN : malade, test −</span>
-    <span><i style="display:inline-block;width:14px;height:12px;background:${ZC.TP};vertical-align:-1px"></i> VP : malade, test +</span></div>`;
+    <span><i style="display:inline-block;width:14px;height:12px;background:${ZC.TP};vertical-align:-1px"></i> TP : malade, test +</span></div>`;
   /* Tableau 2 × 2 aux couleurs des zones, en % de chaque groupe. */
   function zoneTable(r) {
     const c = (bg, txt, hatch) => `<td style="padding:8px 14px;text-align:center;font-weight:700;border:2px solid #fff;background:${hatch ? `repeating-linear-gradient(${hatch},${bg}33 0 4px,#fff 4px 8px)` : bg}">${txt}</td>`;
     return `<table style="border-collapse:collapse;margin:0 auto;font-size:clamp(14px,3.6vw,17px)"><tr><th></th><th style="padding:4px 12px;color:${SICK}">malade</th><th style="padding:4px 12px;color:${SANE}">sain</th></tr>
-      <tr><th style="padding:4px 10px;text-align:right">test +</th>${c(ZC.TP, 'VP ' + pct(r.sens))}${c(ZC.FP, 'FP ' + pct(1 - r.spec), '45deg')}</tr>
-      <tr><th style="padding:4px 10px;text-align:right">test −</th>${c(ZC.FN, 'FN ' + pct(1 - r.sens), '-45deg')}${c(ZC.TN, 'VN ' + pct(r.spec))}</tr></table>`;
+      <tr><th style="padding:4px 10px;text-align:right">test +</th>${c(ZC.TP, 'TP ' + pct(r.sens))}${c(ZC.FP, 'FP ' + pct(1 - r.spec), '45deg')}</tr>
+      <tr><th style="padding:4px 10px;text-align:right">test −</th>${c(ZC.FN, 'FN ' + pct(1 - r.sens), '-45deg')}${c(ZC.TN, 'TN ' + pct(r.spec))}</tr></table>`;
   }
   /* Petit graphique : un point sur une courbe paramétrée par le seuil. */
   function miniPlot(pts, cur, xl, yl, diag, fill) {
@@ -377,7 +377,7 @@
         const msg = t <= 10 ? `<b style="color:${ORANGE}">Tout le monde est « positif ».</b> Aucun malade raté, mais le test ne distingue plus rien : inutile de le faire passer.`
           : t >= 90 ? `<b style="color:${ORANGE}">Tout le monde est « négatif ».</b> Aucun sain inquiété, mais on renvoie tous les malades chez eux.`
           : 'Seuil vers la droite : spécificité ↑, sensibilité ↓. Vers la gauche : l’inverse.';
-        q('[data-read]').innerHTML = `<div>Sensibilité  = VP / malades = <b style="color:${SICK}">${pct(r.sens)}</b></div><div>Spécificité = VN / sains = <b style="color:${SANE}">${pct(r.spec)}</b></div><p style="margin:8px 0 0">${msg}</p>`;
+        q('[data-read]').innerHTML = `<div>Sensibilité  = TP / malades = <b style="color:${SICK}">${pct(r.sens)}</b></div><div>Spécificité = TN / sains = <b style="color:${SANE}">${pct(r.spec)}</b></div><p style="margin:8px 0 0">${msg}</p>`;
       };
       const vals = []; for (let t = 0; t <= 100; t += 5) vals.push(t);
       ctx.slider({label: 'Seuil', values: vals, value: 50, format: v => String(v), onInput: draw, into: q('[data-ctl]')});
@@ -454,8 +454,8 @@
         const p = PREVS[k], n1 = 1000 * p, n0 = 1000 - n1, tp = r.sens * n1, fp = (1 - r.spec) * n0, prec = tp / (tp + fp);
         q('[data-fig]').innerHTML = curvesSvg({t: 50, w0: 1 - p, w1: p});
         q('[data-read]').innerHTML = `<p style="margin:0 0 6px">Sur 1 000 personnes : <b>${fr(n1, 0)}</b> malades, <b>${fr(n0, 0)}</b> sains.</p>` +
-          table(['', 'valeur'], [['Sensibilité (rappel)', pct(r.sens)], ['Spécificité', pct(r.spec)], [`Précision = VP / (VP + FP)`, `<b style="color:${prec < .5 ? ORANGE : TEAL}">${pct(prec)}</b>`], ['Accuracy de « tout négatif »', pct(1 - p)]]) +
-          `<p style="margin:8px 0 0">${prec < .5 ? `Parmi les tests positifs, <b>${pct(1 - prec)}</b> sont des fausses alertes : ${fr(fp, 0)} FP contre ${fr(tp, 0)} VP.` : 'Sensibilité et spécificité se lisent dans chaque courbe séparément : elles ne dépendent pas de la part de malades.'}</p>`;
+          table(['', 'valeur'], [['Sensibilité (rappel)', pct(r.sens)], ['Spécificité', pct(r.spec)], [`Précision = TP / (TP + FP)`, `<b style="color:${prec < .5 ? ORANGE : TEAL}">${pct(prec)}</b>`], ['Accuracy de « tout négatif »', pct(1 - p)]]) +
+          `<p style="margin:8px 0 0">${prec < .5 ? `Parmi les tests positifs, <b>${pct(1 - prec)}</b> sont des fausses alertes : ${fr(fp, 0)} FP contre ${fr(tp, 0)} TP.` : 'Sensibilité et spécificité se lisent dans chaque courbe séparément : elles ne dépendent pas de la part de malades.'}</p>`;
       };
       ctx.slider({label: 'Part de malades', values: PREVS.map((_, i) => i), value: 0, format: i => fr(PREVS[i] * 100, 0) + ' %', onInput: draw, into: q('[data-ctl]')});
       draw(0);
@@ -529,7 +529,7 @@
         block('Pour \\(x\'=(3,4)\\)', '\\[\\phi(x\')=\\big(1,\\ 3\\sqrt2,\\ 4\\sqrt2,\\ 9,\\ 12\\sqrt2,\\ 16\\big)\\]', 'keep') + `</div>`),
       slide('Produit scalaire dans l’espace transformé', () => `<div style="max-width:780px;margin:0 auto">` + big(`\\[\\langle\\phi(x),\\phi(x\')\\rangle=1\\cdot1+\\sqrt2\\cdot3\\sqrt2+2\\sqrt2\\cdot4\\sqrt2+1\\cdot9+2\\sqrt2\\cdot12\\sqrt2+4\\cdot16\\]\\[=1+6+16+9+48+64=\\mathbf{144}\\]`) +
         block('Coût', 'Construire deux vecteurs de dimension 6, puis 6 multiplications. Avec un degré plus grand ou plus de variables, la dimension de \\(\\phi\\) explose.', 'warn') + `</div>`),
-      quiz('Utilisation du kernel trick', () => `<div style="max-width:780px;margin:0 auto">` + big(`<p style="margin:0">Au lieu de calculer la projection dans \\(\\mathbb R^6\\), on utilise directement le noyau polynomial :</p>\\[K(x,x\')=(x_1x_1\'+x_2x_2\'+1)^2\\]\\[K\\big((1,2),(3,4)\\big)=(1\\cdot3+2\\cdot4+1)^2=12^2=\\mathbf{144}\\]`) +
+      quiz('Utilisation du kernel trick', () => `<div style="max-width:780px;margin:0 auto">` + big(`<p style="margin:0">Au lieu de calculer la projection dans \\(\\mathbb R^6\\), on utilise directement le noyau polynomial :</p>\\[K(x,x\')=(x_1x_1\'+x_2x_2\'+1)^2\\]\\[K\\big((1,2),(3,4)\\big)=(1\\cdot3+2\\cdot4+1)^2\\]\\[=12^2=\\mathbf{144}\\]`) +
         block('', '<b>Même résultat, sans projection explicite.</b>', 'keep') + `</div>`,
         'Avec le même noyau, que vaut \\(K\\big((1,0),(2,1)\\big)\\) ?', [
           {text: '3', why: 'C’est \\(1\\cdot2+0\\cdot1+1\\) : il manque le carré.'},
@@ -550,7 +550,7 @@
     {title: 'Courbe ROC et AUC', minutes: 24, question: 'Comparer des classifieurs sans choisir de seuil.', steps: [
       slide('Un test parfait', () => cols(curvesSvg({t: 50, m0: 25, m1: 78, s: 8}), big(ul(['Un test donne une <b>valeur de 0 à 100</b>. On le fait passer à des sains et à des malades.', 'Seuil à 50 : au-dessus, « positif » ; en dessous, « négatif ».', 'Ici, les deux courbes ne se touchent pas : <b>aucune erreur</b>.'])), 1.2, .9)),
       slide('La réalité : les courbes se chevauchent', () => cols(curvesSvg({t: 50}) + zoneKey, zoneTable(rates(50, 35, 65, 10)) +
-          `<div style="margin-top:14px">${block('Deux taux, un par courbe', '\\[\\text{sensibilité}=\\frac{VP}{VP+FN}\\qquad\\text{spécificité}=\\frac{VN}{VN+FP}\\]Sensibilité : part de la courbe <b>malades</b> à droite du seuil. Spécificité : part de la courbe <b>sains</b> à gauche.')}</div>`, 1.2, 1)),
+          `<div style="margin-top:14px">${block('Deux taux, un par courbe', '\\[\\text{sensibilité}=\\frac{TP}{TP+FN}\\]\\[\\text{spécificité}=\\frac{TN}{TN+FP}\\]Sensibilité : part de la courbe <b>malades</b> à droite du seuil. Spécificité : part de la courbe <b>sains</b> à gauche.')}</div>`, 1.2, 1)),
       thresholdSlide(),
       quiz('Où placer le seuil ?', () => cols(curvesSvg({t: 50}) + zoneKey, block('Deux erreurs, deux coûts', ul(['<b>FN</b> : un malade renvoyé chez lui.', '<b>FP</b> : un sain inquiété, examens en plus.']) + '<p style="margin:8px 0 0">Le bon seuil dépend de l’erreur la plus grave.</p>', 'keep'), 1.2, 1),
         'Dépistage d’une maladie grave ; le traitement est simple et sans danger. Où placer le seuil ?', [
@@ -578,10 +578,10 @@
           {text: 'Son accuracy vaut 50 %', why: 'L’AUC mesure le classement des scores, pas l’accuracy à un seuil donné.'}]),
       rareSlide(),
       slide('Mêmes idées, plusieurs noms', () => `<div style="max-width:820px;margin:0 auto">${table(['Médecine', 'Machine learning', 'Formule', 'Se lit sur'], [
-          ['Sensibilité', 'rappel (recall), TPR', '\\(\\dfrac{VP}{VP+FN}\\)', 'courbe des malades'],
-          ['Spécificité', 'TNR', '\\(\\dfrac{VN}{VN+FP}\\)', 'courbe des sains'],
-          ['1 − spécificité', 'FPR (axe x de la ROC)', '\\(\\dfrac{FP}{FP+VN}\\)', 'courbe des sains'],
-          ['Valeur prédictive positive', 'précision', '\\(\\dfrac{VP}{VP+FP}\\)', '<b>les deux</b> courbes']])}` +
+          ['Sensibilité', 'rappel (recall), TPR', '\\(\\dfrac{TP}{TP+FN}\\)', 'courbe des malades'],
+          ['Spécificité', 'TNR', '\\(\\dfrac{TN}{TN+FP}\\)', 'courbe des sains'],
+          ['1 − spécificité', 'FPR (axe x de la ROC)', '\\(\\dfrac{FP}{FP+TN}\\)', 'courbe des sains'],
+          ['Valeur prédictive positive', 'précision', '\\(\\dfrac{TP}{TP+FP}\\)', '<b>les deux</b> courbes']])}` +
         `<p style="text-align:center;margin:14px 0 0;font-size:clamp(15px,3.8vw,18px)">La précision mélange les deux courbes : c’est elle qui souffre quand une classe est rare. Suite : les métriques <b>par classe</b>.</p></div>`)
     ]},
 
